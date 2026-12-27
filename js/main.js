@@ -78,13 +78,23 @@
       const r = story.getBoundingClientRect();
       return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) * 3;
     };
-    // Where each product stands in each of the four scenes: [x, scale, tilt]
+    // Where each product stands in each of the four scenes: [x, scale, tilt, lift]
     const poses = () => {
-      const W = cast.clientWidth, away = innerWidth, small = Math.min(.78, W * .3 / (actors[0].offsetWidth || 1));
+      const W = cast.clientWidth, away = innerWidth, h = actors[0].offsetHeight;
+      const [a, b, c] = [...actors].map(el => el.offsetWidth || 1);
+      let line;   // the last scene: two shelves on a phone, one row on wider screens
+      if (W < 560) {
+        const k = Math.min(.6, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 8) / h), up = h * k / 2 + 6, total = (b + c) * k + 8;
+        line = [[0, k, -2, -up], [(b * k - total) / 2, k, 0, up], [(total - c * k) / 2, k, 0, up]];
+      } else {
+        const sum = a + b + c, k = Math.min(.78, (W - 32) / sum);
+        const gap = Math.max(8, Math.min(64, (W - 16 - sum * k) / 2)), half = (sum * k + gap * 2) / 2;
+        line = [[a * k / 2 - half, k, -2, 0], [(a + b / 2) * k + gap - half, k, 0, 0], [half - c * k / 2, k, 2, 0]];
+      }
       return [
-        [[0, 1, -4], [-away, .8, 0], [-away, .8, 0], [-W * .31, small, -5]],
-        [[away, .8, 12], [0, 1, 3], [-away, .8, 0], [0, small, 0]],
-        [[away, .8, 0], [away, .8, 12], [0, 1, -3], [W * .31, small, 5]]
+        [[0, 1, -3, 0], [-away, .8, 0, 0], [-away, .8, 0, 0], line[0]],
+        [[away, .8, 12, 0], [0, 1, 2, 0], [-away, .8, 0, 0], line[1]],
+        [[away, .8, 0, 0], [away, .8, 12, 0], [0, 1, -2, 0], line[2]]
       ];
     };
     const draw = s => {
@@ -92,8 +102,8 @@
       let t = Math.min(1, Math.max(0, (s - i - .3) / .5));   // hold still while people read
       t = t * t * (3 - 2 * t);
       poses().forEach((p, n) => {
-        const [x, k, r] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
-        const y = -cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
+        const [x, k, r, lift] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
+        const y = lift - cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
         actors[n].style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
       });
       const burst = Math.max(0, 1 - s / .8), W = cast.clientWidth, H = cast.clientHeight;
