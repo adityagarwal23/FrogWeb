@@ -311,7 +311,7 @@
     const state = clean => {
       board.classList.toggle('clean', clean);
       shine.textContent = clean ? 'Sparkling.' : '';
-      sweep.textContent = clean ? 'Make it dirty again' : 'Wipe it for me';
+      sweep.textContent = clean ? 'Retry' : 'Try Frog';
       sweep.disabled = false;
     };
     const paint = () => {
