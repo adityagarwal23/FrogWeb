@@ -11,8 +11,6 @@
     a.rel = 'noopener';
   });
 
-  $('#marquee').innerHTML += $('#marquee').innerHTML; // seamless loop
-
   // Products and balls drift with the pointer
   const hero = $('.hero');
   if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -23,23 +21,76 @@
     });
   }
 
-  // Visitors can stop the moving strip, rays and floating packs
+  // The banner curtain sways. The graphics chip bends one still picture, so there is no video to download
+  const sway = () => {
+    const canvas = $('.sky canvas');
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    if (!gl) return;   // the still picture behind the canvas stays
+    const img = new Image();
+    img.onload = () => {
+      const program = gl.createProgram();
+      [[gl.VERTEX_SHADER, `attribute vec2 p; varying vec2 v;
+        void main(){ v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`],
+      [gl.FRAGMENT_SHADER, `precision mediump float;
+        varying vec2 v; uniform sampler2D img; uniform vec2 crop; uniform float t;
+        void main(){
+          float hang = .25 + .75 * v.y;   // held at the rail, loosest at the hem
+          float a = sin(v.x * 9. + v.y * 3. + t * .9), b = sin(v.x * 17. - v.y * 5. - t * 1.3);
+          vec2 uv = (v - .5) * crop + .5;
+          uv += vec2(a * .016 + b * .006, sin(v.x * 6. + t * .7) * .008) * hang;
+          gl_FragColor = vec4(texture2D(img, uv).rgb * (1. + (a * .028 + b * .012) * hang), 1.);
+        }`]].forEach(([type, source]) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      });
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const p = gl.getAttribLocation(program, 'p');
+      gl.enableVertexAttribArray(p);
+      gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      const time = gl.getUniformLocation(program, 't'), crop = gl.getUniformLocation(program, 'crop');
+      let visible = true, last = 0, elapsed = 0;
+      const paint = () => { gl.uniform1f(time, elapsed / 1000 % (20 * Math.PI)); gl.drawArrays(gl.TRIANGLES, 0, 3); };   // the clock wraps without a seam
+      const size = () => {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        const r = canvas.width / canvas.height / (img.width / img.height);
+        gl.uniform2f(crop, Math.min(1, r) * .94, Math.min(1, 1 / r) * .94);
+        paint();
+      };
+      size();
+      addEventListener('resize', size);
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe($('.hero'));
+      const frame = ms => {
+        requestAnimationFrame(frame);
+        if (!visible || document.documentElement.classList.contains('paused') || ms - last < 32) return;
+        elapsed += Math.min(ms - last, 64);
+        last = ms;
+        paint();
+      };
+      requestAnimationFrame(frame);
+      canvas.classList.add('ready');
+    };
+    img.src = 'assets/scenes/curtain.webp';
+  };
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) sway();
+
+  // Visitors can stop the curtain and the floating packs
   const motion = $('.motion');
   motion.addEventListener('click', () => {
     const paused = document.documentElement.classList.toggle('paused');
     motion.setAttribute('aria-pressed', paused);
     motion.firstElementChild.className = paused ? 'ph ph-play' : 'ph ph-pause';
-  });
-
-  // Put the current season first and flag it, then the one to order ahead for
-  const seasons = [...$$('.season')];
-  const month = String(new Date().getMonth() + 1);
-  const current = seasons.findIndex(s => s.dataset.months.split(',').includes(month));
-  seasons.forEach((s, n) => {
-    const card = seasons[(current + n) % seasons.length];
-    card.parentNode.append(card);
-    if (n < 2) card.insertAdjacentHTML('afterbegin', `<span class="tag">${n ? 'Order ahead' : 'Stock up now'}</span>`);
-    if (!n) card.classList.add('now');
   });
 
   const toggle = $('.toggle'), menu = $('#menu');
@@ -64,20 +115,48 @@
   const spy = new IntersectionObserver(entries => entries.forEach(en => {
     $$(`.links a[href="#${en.target.id}"]`).forEach(a => en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   }), { rootMargin: '-45% 0px -50% 0px' });
-  $$('#products, #season, #order, #why').forEach(s => spy.observe(s));
+  $$('#products, #wipe, #order').forEach(s => spy.observe(s));
+
+  // The scroll story eases towards wherever the scroll has got to
+  const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = x => Math.min(1, Math.max(0, x));
+  const hold = (s, steps) => {   // [step, progress to the next], still while people read
+    const i = Math.min(steps - 1, Math.floor(s)), t = clamp((s - i - .3) / .5);
+    return [i, t * t * (3 - 2 * t)];
+  };
+  const follow = (section, steps, draw) => {
+    let now, running = false;
+    const goal = () => {
+      const r = section.getBoundingClientRect();
+      return clamp(-r.top / (r.height - innerHeight)) * steps;
+    };
+    const loop = () => {
+      const g = goal();
+      now += (g - now) * .14;
+      if (Math.abs(g - now) < .001) now = g;
+      draw(now);
+      if (now !== g) requestAnimationFrame(loop); else running = false;
+    };
+    addEventListener('scroll', () => { if (!running) { running = true; requestAnimationFrame(loop); } }, { passive: true });
+    addEventListener('resize', () => draw(now));
+    section.querySelectorAll('img').forEach(img => img.addEventListener('load', () => draw(now)));
+    now = goal();
+    draw(now);
+  };
+  // Each backdrop melts into the next while the camera eases back
+  const melt = (list, v, s) => list.forEach((img, n) => {
+    if (n) img.style.opacity = clamp(v - n + 1);
+    img.style.transform = `scale(${1.1 - .03 * s})`;
+  });
 
   // Scroll story: each product takes the stage, then all three line up
   const story = $('.story');
-  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  if (!calm) {
     story.classList.add('live');
     const lines = story.querySelectorAll('h2'), actors = story.querySelectorAll('.actor'), drops = story.querySelectorAll('.drop');
-    const cast = story.querySelector('.cast'), end = story.querySelector('.end');
-    let shown = -1, now = 0, running = false;
-    const mix = (a, b, t) => a + (b - a) * t;
-    const goal = () => {
-      const r = story.getBoundingClientRect();
-      return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) * 3;
-    };
+    const cast = story.querySelector('.cast'), end = story.querySelector('.end'), scenes = [...story.querySelectorAll('.scenes img')];
+    let shown = -1;
     // Where each product stands in each of the four scenes: [x, scale, tilt, lift]
     const poses = () => {
       const W = cast.clientWidth, away = innerWidth, h = actors[0].offsetHeight;
@@ -97,15 +176,15 @@
         [[away, .8, 0, 0], [away, .8, 12, 0], [0, 1, -2, 0], line[2]]
       ];
     };
-    const draw = s => {
-      const i = Math.min(2, Math.floor(s));
-      let t = Math.min(1, Math.max(0, (s - i - .3) / .5));   // hold still while people read
-      t = t * t * (3 - 2 * t);
+    follow(story, 3, s => {
+      const [i, t] = hold(s, 3);
       poses().forEach((p, n) => {
         const [x, k, r, lift] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
-        const y = lift - cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
+        const arc = p[i][0] === p[i + 1][0] ? 0 : Math.sin(t * Math.PI) * cast.clientHeight * .12;   // packs travel on a curve
+        const y = lift - arc - cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
         actors[n].style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
       });
+      melt(scenes, i + t, s);
       const burst = Math.max(0, 1 - s / .8), W = cast.clientWidth, H = cast.clientHeight;
       drops.forEach((d, n) => {
         const ang = n / drops.length * Math.PI * 2 + .4, far = .45 + (1 - burst) * .4;
@@ -119,19 +198,204 @@
         lines.forEach((l, n) => l.classList.toggle('on', n === scene));
         end.inert = scene !== 3;
       }
-    };
-    const loop = () => {
-      const g = goal();
-      now += (g - now) * .14;
-      if (Math.abs(g - now) < .001) now = g;
-      draw(now);
-      if (now !== g) requestAnimationFrame(loop); else running = false;
-    };
-    const kick = () => { if (!running) { running = true; requestAnimationFrame(loop); } };
-    addEventListener('scroll', kick, { passive: true });
-    addEventListener('resize', () => draw(now));
-    actors.forEach(img => img.addEventListener('load', () => draw(now)));
-    now = goal();
-    draw(now);
+    });
   }
+
+  // Wipe it clean: grime is painted over a clean picture and rubbed away by hand
+  const dice = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;   // the same dirt every visit
+  const grime = (ctx, W, H, img, kind) => {
+    const rnd = dice(kind === 'floor' ? 11 : 7), u = Math.max(W, H) / 100;
+    const fill = (color, top = 0) => { ctx.fillStyle = color; ctx.fillRect(0, top, W, H - top); };
+    const dot = (x, y, r, color) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = color; ctx.fill(); };
+    const blot = (x, y, r, color) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, color.slice(0, 7) + '00');
+      dot(x, y, r, g);
+    };
+
+    const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight), sw = W / cover, sh = H / cover;
+    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
+    ctx.lineCap = 'round';
+
+    if (kind === 'window') {
+      // The view behind goes soft: shrink it, then stretch it back
+      const soft = [20, 6].map(by => Object.assign(document.createElement('canvas'), { width: Math.ceil(W / by), height: Math.ceil(H / by) }));
+      soft[0].getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, soft[0].width, soft[0].height);
+      soft[1].getContext('2d').drawImage(soft[0], 0, 0, soft[1].width, soft[1].height);
+      ctx.drawImage(soft[1], 0, 0, W, H);
+      fill('#8d826c85');
+      for (let i = 0; i < 70; i++) blot(rnd() * W, rnd() * H, u * (3 + rnd() * 11), '#6e5c3c4d');
+      for (let i = 0; i < 40; i++) blot(rnd() * W, rnd() * H, u * (2 + rnd() * 6), '#ffffff52');
+      ctx.strokeStyle = '#5d4f3747';   // dried drips
+      for (let i = 0; i < 18; i++) {
+        const x = rnd() * W, y = rnd() * H * .6, bend = () => u * (rnd() - .5) * 4;
+        ctx.lineWidth = u * (.3 + rnd() * .8);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + bend(), y + H * .08, x + bend(), y + H * .16, x + bend(), y + H * (.15 + rnd() * .3));
+        ctx.stroke();
+      }
+      for (let i = 0; i < 200; i++) {   // water spots
+        dot(rnd() * W, rnd() * H, u * (.15 + rnd() * .7), '#ffffff40');
+        ctx.strokeStyle = '#4f452f66';
+        ctx.lineWidth = u * .09;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#ffffff52';   // finger marks
+      ctx.lineWidth = u * .18;
+      for (let i = 0; i < 4; i++) {
+        const x = W * (.15 + rnd() * .7), y = H * (.2 + rnd() * .6), tilt = rnd() * 3;
+        for (let k = 2; k < 9; k++) {
+          ctx.beginPath();
+          ctx.ellipse(x, y, u * k * .34, u * k * .46, tilt, rnd() * 2, 4 + rnd() * 2);
+          ctx.stroke();
+        }
+      }
+      return;
+    }
+
+    // A floor stays sharp under its mud; the wall is left alone
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    const floor = (img.naturalHeight * .245 - sy) * cover, deep = H - floor;   // where wall meets floor in the picture
+    fill('#8a73507a', floor);
+    for (let i = 0; i < 60; i++) blot(rnd() * W, floor + u * 3 + rnd() * (deep - u * 3), u * (2 + rnd() * 6), '#5b421f52');
+    ctx.strokeStyle = '#4d361829';   // drag marks
+    for (let i = 0; i < 9; i++) {
+      const y = floor + deep * (.08 + rnd() * .88), x = rnd() * W * .7;
+      ctx.lineWidth = u * (.8 + rnd() * 2.2);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + W * .15, y + (rnd() - .5) * u * 9, x + W * (.2 + rnd() * .2), y + (rnd() - .5) * u * 6);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 6; i++) {   // muddy shoe prints walking in, smaller as they go
+      const t = i / 5, size = u * 3.8 * (1.2 - t * .55);
+      const x = W * (.14 + t * .66), y = floor + deep * (.82 - t * .64) + (i % 2 ? -1 : 1) * deep * .07;
+      for (let k = 0; k < 26; k++) dot(x + (rnd() - .5) * size * 8, y + (rnd() - .5) * size * 4, size * (.04 + rnd() * .14), '#46301499');
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size * .68);
+      ctx.rotate(1.15 + (i % 2 ? -.16 : .16));
+      ctx.fillStyle = '#44290fb8';
+      ctx.beginPath();   // sole
+      ctx.moveTo(-.55, .25);
+      ctx.bezierCurveTo(-1.15, -.7, -.95, -2.3, 0, -2.3);
+      ctx.bezierCurveTo(.95, -2.3, 1.15, -.7, .55, .25);
+      ctx.quadraticCurveTo(0, .5, -.55, .25);
+      ctx.moveTo(-.55, .8);   // heel
+      ctx.quadraticCurveTo(0, .6, .55, .8);
+      ctx.bezierCurveTo(.9, 1.9, .55, 2.2, 0, 2.2);
+      ctx.bezierCurveTo(-.55, 2.2, -.9, 1.9, -.55, .8);
+      ctx.fill();
+      ctx.strokeStyle = '#b39c7a8c';   // tread
+      ctx.lineWidth = .16;
+      [-1.55, -.95, -.35, 1.4].forEach(row => {
+        ctx.beginPath();
+        ctx.moveTo(-.6, row);
+        ctx.lineTo(-.2, row + .28);
+        ctx.lineTo(.2, row);
+        ctx.lineTo(.6, row + .28);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    for (let i = 0; i < 220; i++) dot(rnd() * W, floor + rnd() * deep, u * (.06 + rnd() * .24), '#3f2c1780');
+  };
+
+  const wipe = $('.wipe');
+  wipe.querySelectorAll('.board').forEach(board => {
+    const img = board.querySelector('img'), canvas = board.querySelector('canvas'), ctx = canvas.getContext('2d');
+    const sweep = board.querySelector('.sweep'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
+    let last = null, painted = 0, moves = 0, running = 0;
+    const state = clean => {
+      board.classList.toggle('clean', clean);
+      shine.textContent = clean ? 'Sparkling.' : '';
+      sweep.textContent = clean ? 'Make it dirty again' : 'Wipe it for me';
+      sweep.disabled = false;
+    };
+    const paint = () => {
+      const W = board.clientWidth, dpr = Math.min(devicePixelRatio, 2);
+      if (!W || !img.naturalWidth) return;
+      cancelAnimationFrame(running);
+      painted = W;
+      canvas.width = W * dpr;
+      canvas.height = board.clientHeight * dpr;
+      grime(ctx, canvas.width, canvas.height, img, kind);
+      state(false);
+    };
+    const brush = () => Math.max(canvas.width * .15, canvas.width / board.clientWidth * 56);
+    const rub = (from, to, width = brush()) => {   // a soft edge round a clear middle
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000';
+      [[1, .4], [.7, 1]].forEach(([share, strength]) => {
+        ctx.globalAlpha = strength;
+        ctx.lineWidth = width * share;
+        ctx.beginPath();
+        ctx.moveTo(...from);
+        ctx.lineTo(...to);
+        ctx.stroke();
+      });
+      ctx.restore();
+    };
+    const mostlyClean = () => {
+      const probe = Object.assign(document.createElement('canvas'), { width: 40, height: 30 });
+      const look = probe.getContext('2d', { willReadFrequently: true });
+      look.drawImage(canvas, 0, 0, 40, 30);
+      const data = look.getImageData(0, 0, 40, 30).data;
+      let clear = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] < 60) clear++;
+      return clear > 1200 * .62;
+    };
+    const at = e => {
+      const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
+      return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
+    };
+    canvas.addEventListener('pointerdown', e => {
+      last = at(e);
+      canvas.setPointerCapture(e.pointerId);
+      rub(last, [last[0] + .1, last[1]]);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!last) return;
+      const next = at(e);
+      rub(last, next);
+      last = next;
+      if (++moves % 10 === 0 && mostlyClean()) { last = null; state(true); }
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => canvas.addEventListener(name, () => {
+      if (!last) return;
+      last = null;
+      if (mostlyClean()) state(true);
+    }));
+    // For anyone who would rather not drag
+    sweep.addEventListener('click', () => {
+      if (board.classList.contains('clean')) return paint();
+      if (calm) return state(true);
+      sweep.disabled = true;
+      const start = performance.now(), lanes = 5, W = canvas.width, H = canvas.height;
+      let prev = [0, H / lanes / 2];
+      const step = now => {
+        const t = clamp((now - start) / 900), lane = Math.min(lanes - 1, Math.floor(t * lanes)), f = t * lanes - lane;
+        const next = [W * (lane % 2 ? 1 - f : f), H * (lane + .5) / lanes];
+        rub(prev, next, Math.max(brush(), H / lanes * 1.5));
+        prev = next;
+        if (t < 1) running = requestAnimationFrame(step); else state(true);
+      };
+      running = requestAnimationFrame(step);
+    });
+    new ResizeObserver(() => { if (board.clientWidth && board.clientWidth !== painted) paint(); }).observe(board);
+    img.addEventListener('load', paint);
+  });
+
+  const tabs = wipe.querySelectorAll('.tabs button'), panes = wipe.querySelectorAll('.pane');
+  const pick = kind => {
+    wipe.dataset.kind = kind;
+    tabs.forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.pane === kind));
+    panes.forEach(pane => { pane.hidden = pane.dataset.kind !== kind; });
+  };
+  tabs.forEach(tab => tab.addEventListener('click', () => pick(tab.dataset.pane)));
+  pick('window');
 })();
