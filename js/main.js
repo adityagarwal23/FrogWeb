@@ -4,8 +4,9 @@
 
   // With no number set, WhatsApp asks the sender to choose a contact.
   $$('[data-wa]').forEach(a => {
-    const about = a.dataset.item ? `the shop rate for Frog ${a.dataset.item}` : 'shop rates for Frog products';
-    a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(`Hello! I run a shop. Please share ${about}.`)}`;
+    // The message arrives half written, so a shopkeeper only fills two blanks
+    const text = `Hello! I run a shop. Please share shop rates for Frog ${a.dataset.item || 'products'}.\nShop name: \nTown: `;
+    a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
     a.target = '_blank';
     a.rel = 'noopener';
   });
@@ -30,6 +31,17 @@
     motion.firstElementChild.className = paused ? 'ph ph-play' : 'ph ph-pause';
   });
 
+  // Put the current season first and flag it, then the one to order ahead for
+  const seasons = [...$$('.season')];
+  const month = String(new Date().getMonth() + 1);
+  const current = seasons.findIndex(s => s.dataset.months.split(',').includes(month));
+  seasons.forEach((s, n) => {
+    const card = seasons[(current + n) % seasons.length];
+    card.parentNode.append(card);
+    if (n < 2) card.insertAdjacentHTML('afterbegin', `<span class="tag">${n ? 'Order ahead' : 'Stock up now'}</span>`);
+    if (!n) card.classList.add('now');
+  });
+
   const toggle = $('.toggle'), menu = $('#menu');
   const setMenu = open => {
     menu.classList.toggle('open', open);
@@ -52,7 +64,7 @@
   const spy = new IntersectionObserver(entries => entries.forEach(en => {
     $$(`.links a[href="#${en.target.id}"]`).forEach(a => en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   }), { rootMargin: '-45% 0px -50% 0px' });
-  $$('#products, #order, #why').forEach(s => spy.observe(s));
+  $$('#products, #season, #order, #why').forEach(s => spy.observe(s));
 
   // Scroll story: each product takes the stage, then all three line up
   const story = $('.story');

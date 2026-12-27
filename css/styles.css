@@ -196,7 +196,7 @@ footer{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .cast{display:flex;gap:16px;justify-content:center;align-items:flex-end;width:100%;max-width:900px}
 .actor{height:240px;width:auto;max-width:30%;object-fit:contain;filter:drop-shadow(0 24px 24px #0007)}
 .drop,.story .end{display:none}
-.story.live{height:380vh}
+.story.live{height:320vh}
 .live[data-scene="0"]{background:#8f1462}.live[data-scene="1"]{background:#0a6b3d}.live[data-scene="2"]{background:#0a539c}
 .live .stick{position:sticky;top:0;height:100vh;height:100svh;justify-content:space-between;overflow:hidden;padding:112px 16px 80px}
 .live br{display:inline}
@@ -224,3 +224,21 @@ a.btn:active{transform:scale(.94);transition-duration:.1s}
 .js .product.in .ticks li{opacity:1;transform:none}
 .product.in .ticks li:nth-child(1){transition-delay:.25s}.product.in .ticks li:nth-child(2){transition-delay:.35s}.product.in .ticks li:nth-child(3){transition-delay:.45s}
 @media(prefers-reduced-motion:reduce){.js .product .ticks li{transform:none}}
+
+/* Shopkeeper pass: a season to act on, smaller diagram */
+.story{margin-top:96px}
+.seasons{list-style:none}
+.season{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.season .when{color:var(--red);font-weight:600}
+.season.now{background:var(--red);color:#fff}
+.season.now .when,.season.now .muted{color:#fff}
+.tag{padding:4px 12px;border-radius:999px;background:#ffd21c;color:#181818;font-size:14px;line-height:20px;font-weight:700}
+.season .btn{display:none}
+.season.now .btn{display:inline-flex;margin-top:auto;align-self:stretch;background:#ffd21c;color:#181818}
+.howto{grid-template-columns:240px 1fr}
+.howto img{max-width:240px}
+@media(max-width:900px){.howto{grid-template-columns:minmax(0,1fr)}.howto img{max-width:200px}}
+@media(max-width:600px){.story{margin-top:64px}.grid.seasons{grid-template-columns:minmax(0,1fr)}}
+/* Old headline leaves before the next one arrives, so they never overlap */
+.live h2{transition:opacity .15s var(--ease),transform .9s var(--spring,var(--ease))}
+.live h2.on{transition-delay:.15s}

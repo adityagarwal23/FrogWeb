@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=17">
+<link rel="stylesheet" href="css/styles.css?v=20">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -31,11 +31,11 @@
 
 <header class="nav">
   <a href="#home" class="brand"><img src="assets/logo.svg" alt="Frog home" width="88" height="33"></a>
-  <nav class="links title-4" aria-label="Main"><a href="#products">Products</a><a href="#order">How to order</a><a href="#why">Why Frog</a></nav>
+  <nav class="links title-4" aria-label="Main"><a href="#products">Products</a><a href="#season">Seasons</a><a href="#order">How to order</a><a href="#why">Why Frog</a></nav>
   <a class="btn wa small" data-wa href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>WhatsApp us</a>
   <button class="toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
 </header>
-<div class="menu" id="menu"><nav class="heading-4" aria-label="Menu"><a href="#products">Products</a><a href="#order">How to order</a><a href="#why">Why Frog</a></nav></div>
+<div class="menu" id="menu"><nav class="heading-4" aria-label="Menu"><a href="#products">Products</a><a href="#season">Seasons</a><a href="#order">How to order</a><a href="#why">Why Frog</a></nav></div>
 
 <main id="main">
 <section class="hero" id="home">
@@ -60,24 +60,6 @@
 </section>
 
 <div class="strip" aria-hidden="true"><div id="marquee"><span>Anti moth<i class="ph ph-sparkle"></i></span><span>Anti insect<i class="ph ph-sparkle"></i></span><span>Stain free<i class="ph ph-sparkle"></i></span><span>Extra white<i class="ph ph-sparkle"></i></span><span>Export quality<i class="ph ph-sparkle"></i></span></div></div>
-
-<section class="story" aria-label="Frog on your shelf" data-scene="0">
-  <div class="stick">
-    <div class="lines">
-      <h2 class="on">Woollens<br>kept safe.</h2>
-      <h2>Floors freshly<br>mopped.</h2>
-      <h2>Glass that<br>shines.</h2>
-      <h2>One Frog<br>shelf.</h2>
-    </div>
-    <div class="cast" role="img" aria-label="Frog naphthalene balls, white phenyl and glass cleaner">
-      <img class="actor" src="assets/photos/box-large.jpg" alt="">
-      <img class="actor" src="assets/phenyl-white.svg" alt="">
-      <img class="actor" src="assets/glass-cleaner.svg" alt="">
-      <i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i>
-    </div>
-    <a class="btn wa end" data-wa href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Get shop rates</a>
-  </div>
-</section>
 
 <section class="section wrap" id="products" aria-labelledby="productsTitle">
   <h2 class="heading-2" id="productsTitle">Three products to stock</h2>
@@ -104,10 +86,58 @@
   </div>
 </section>
 
+<section class="story" aria-label="Frog on your shelf" data-scene="0">
+  <div class="stick">
+    <div class="lines">
+      <h2 class="on">Woollens<br>kept safe.</h2>
+      <h2>Floors freshly<br>mopped.</h2>
+      <h2>Glass that<br>shines.</h2>
+      <h2>One Frog<br>shelf.</h2>
+    </div>
+    <div class="cast" role="img" aria-label="Frog naphthalene balls, white phenyl and glass cleaner">
+      <img class="actor" src="assets/photos/box-large.jpg" alt="">
+      <img class="actor" src="assets/phenyl-white.svg" alt="">
+      <img class="actor" src="assets/glass-cleaner.svg" alt="">
+      <i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i>
+    </div>
+    <a class="btn wa end" data-wa href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Get shop rates</a>
+  </div>
+</section>
+
+<section class="section wrap" id="season" aria-labelledby="seasonTitle">
+  <h2 class="heading-2" id="seasonTitle">When to stock up</h2>
+  <ol class="grid four seasons">
+    <li class="card season reveal" data-months="2,3,4,5">
+      <p class="caption-1 when">February to May</p>
+      <h3 class="title-1">Woollens go into storage</h3>
+      <p class="body-3 muted">Keep naphthalene balls ready.</p>
+      <a class="btn dark" data-wa data-item="naphthalene balls" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Ask rates now</a>
+    </li>
+    <li class="card season reveal" data-months="6,7,8,9">
+      <p class="caption-1 when">June to September</p>
+      <h3 class="title-1">Monsoon damp and insects</h3>
+      <p class="body-3 muted">Keep white phenyl and naphthalene balls ready.</p>
+      <a class="btn dark" data-wa data-item="white phenyl and naphthalene balls" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Ask rates now</a>
+    </li>
+    <li class="card season reveal" data-months="10,11">
+      <p class="caption-1 when">October and November</p>
+      <h3 class="title-1">Diwali cleaning</h3>
+      <p class="body-3 muted">Keep glass cleaner and white phenyl ready.</p>
+      <a class="btn dark" data-wa data-item="glass cleaner and white phenyl" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Ask rates now</a>
+    </li>
+    <li class="card season reveal" data-months="12,1">
+      <p class="caption-1 when">December and January</p>
+      <h3 class="title-1">Wedding season</h3>
+      <p class="body-3 muted">Keep glass cleaner and white phenyl ready.</p>
+      <a class="btn dark" data-wa data-item="glass cleaner and white phenyl" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Ask rates now</a>
+    </li>
+  </ol>
+</section>
+
 <section class="section wrap" id="order" aria-labelledby="orderTitle">
   <h2 class="heading-2" id="orderTitle">Order in three steps</h2>
   <div class="grid three">
-      <article class="card reveal"><i class="badge ph ph-chat-circle-text" aria-hidden="true"></i><h3 class="title-2">Message us</h3><p class="body-3 muted">Send your shop name and town on WhatsApp.</p></article>
+      <article class="card reveal"><i class="badge ph ph-chat-circle-text" aria-hidden="true"></i><h3 class="title-2">Message us</h3><p class="body-3 muted">Tap a WhatsApp button, then add your shop name and town.</p></article>
       <article class="card reveal"><i class="badge ph ph-package" aria-hidden="true"></i><h3 class="title-2">Choose your stock</h3><p class="body-3 muted">Pick the packs and bottles you want.</p></article>
       <article class="card reveal"><i class="badge ph ph-handshake" aria-hidden="true"></i><h3 class="title-2">Confirm first</h3><p class="body-3 muted">We agree price, quantity and delivery before you order.</p></article>
   </div>
@@ -146,6 +176,6 @@
 
 <footer><img src="assets/logo.svg" alt="Frog" width="520" height="194" loading="lazy"></footer>
 <script src="js/config.js"></script>
-<script src="js/main.js?v=13"></script>
+<script src="js/main.js?v=14"></script>
 </body>
 </html>
