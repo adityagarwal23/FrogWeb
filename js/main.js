@@ -4,8 +4,8 @@
 
   // With no number set, WhatsApp asks the sender to choose a contact.
   $$('[data-wa]').forEach(a => {
-    // The message arrives half written, so a shopkeeper only fills two blanks
-    const text = `Hello! I run a shop. Please share shop rates for Frog ${a.dataset.item || 'products'}.\nShop name: \nTown: `;
+    // The message arrives half written, so the sender only fills two blanks
+    const text = `Hello! Please share rates for Frog ${a.dataset.item || 'products'}.\nName or shop: \nTown: `;
     a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
     a.target = '_blank';
     a.rel = 'noopener';
@@ -115,7 +115,7 @@
   const spy = new IntersectionObserver(entries => entries.forEach(en => {
     $$(`.links a[href="#${en.target.id}"]`).forEach(a => en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   }), { rootMargin: '-45% 0px -50% 0px' });
-  $$('#products, #wipe, #order').forEach(s => spy.observe(s));
+  $$('#products, #wipe, #about, #order').forEach(s => spy.observe(s));
 
   // The scroll story eases towards wherever the scroll has got to
   const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;

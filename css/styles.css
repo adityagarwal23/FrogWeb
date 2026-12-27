@@ -191,21 +191,54 @@ footer img{width:192px;height:auto;margin-inline:auto}
 .bottle img{width:auto;height:100%;filter:drop-shadow(0 16px 16px #1d1d1f33)}
 .bottle img+img{height:92%}
 html:not(.js) .tabs,html:not(.js) .sweep,html:not(.js) .how{display:none}
+
+/* Naphthalene balls have nothing to wipe, so they get one row of their own */
+.balls{padding-top:20px}
+.buy.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:32px;padding:24px 32px;text-align:left}
+.buy.row .bottle{height:160px}
+.safety{display:flex;align-items:center;gap:8px;margin-top:8px}
+.safety i{flex:none;font-size:20px;color:var(--red)}
+
+#about{text-align:center}
+#about h2{margin-bottom:8px}
+.from{margin-bottom:32px}
+.grid.facts{max-width:960px;margin:0 auto;padding:0;list-style:none}
+.fact{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:20px;padding:32px 20px;border-radius:16px;background:linear-gradient(170deg,#fdebef,#fff 72%);box-shadow:var(--lift)}
+.fact:nth-child(2){--n:1}.fact:nth-child(3){--n:2}
+/* Cards arrive one after another, but answer the pointer at once */
+.js .fact.reveal{--d:calc(var(--n,0)*.08s);transition:opacity .5s var(--ease) var(--d),transform .8s var(--ease) var(--d),scale .4s var(--ease),box-shadow .4s var(--ease)}
+.fact::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--red);scale:0 1;transition:scale .5s var(--ease)}
+/* The same red icon tiles as the order steps, rising and settling one after another */
+.fact i{display:grid;place-items:center;width:64px;height:64px;border-radius:14px;background:#fff;box-shadow:var(--lift);font-size:32px;color:var(--red);--float:-6px;animation:bob 2.8s ease-in-out infinite alternate;animation-delay:calc(var(--n,0)*.4s - 5.6s);transition:background-color .3s var(--ease),color .3s var(--ease),rotate .4s var(--ease),scale .4s var(--ease)}
+/* Growing, not lifting: the card never slides out from under the pointer */
+@media(hover:hover){
+ .fact:hover{scale:1.04;box-shadow:0 2px 4px #1d1d1f0f,0 32px 48px -24px #b80f1873}
+ .fact:hover::after{scale:1 1}
+ .fact:hover i{background:var(--red);color:#fff;rotate:-8deg;scale:1.12}
+}
+.fact span{font-size:18px;line-height:26px;font-weight:600;text-align:center;text-wrap:balance}
 @media(max-width:800px){
  .pane{grid-template-columns:minmax(0,1fr);gap:12px}
  .section.wipe{padding-top:88px}
  .how,.tabs{margin-bottom:16px}
  .board{height:clamp(260px,calc(100vh - 500px),420px);height:clamp(260px,calc(100svh - 500px),420px)}
- .buy h3{font-size:20px;line-height:28px}
+ .buy h3,.buy h2{font-size:20px;line-height:28px}
  .buy p{font-size:14px;line-height:20px}
  .buy{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:16px;text-align:left}
  .buy .btn{grid-column:1/-1}
  .bottle{height:128px}
+ .buy.row{display:flex;flex-direction:column;gap:12px;padding:20px 16px;text-align:center}
+ .buy.row .bottle{height:128px}
+ .buy.row .btn{align-self:stretch}
+ .safety{justify-content:center;text-align:left}
 }
 
 @media(max-width:900px){
  .grid.three{grid-template-columns:minmax(0,1fr)}
  .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid.facts{gap:12px}
+ .fact{flex-direction:row;gap:16px;padding:16px 20px}
+ .fact span{text-align:left}
 }
 @media(max-width:800px){
  .links{display:none}
