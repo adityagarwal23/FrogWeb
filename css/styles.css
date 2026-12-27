@@ -171,9 +171,9 @@ footer img{width:min(520px,90%);height:auto;margin:0 auto 20px}
  .f-box{display:block}
  .hero{padding-top:16px}
  .floaters{position:relative;height:330px;margin-top:8px}
- .f-box{width:170px;top:20px;margin-left:-85px}
- .f-pouch{width:100px;left:2%;top:110px}
- .f-bottle{width:92px;right:3%;top:80px}
+ .f-box{width:44%;max-width:180px;top:24px;left:0;right:0;margin-inline:auto}
+ .f-pouch{width:24%;max-width:110px;left:5%;top:120px;z-index:1}
+ .f-bottle{width:21%;max-width:96px;right:6%;top:90px;z-index:1}
  .b1{left:8%;top:10px}.b2{left:24%;top:270px}.b3{right:10%;top:270px}.b4{right:20%;top:14px}
  .hero-foot{flex-direction:column;text-align:center;margin-top:12px}
  .seal{display:none}
