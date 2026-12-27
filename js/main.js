@@ -1,64 +1,115 @@
 (() => {
-  const root = document.documentElement;
   const $ = s => document.querySelector(s);
   const $$ = s => document.querySelectorAll(s);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const behind = $$('.announce, header, main, footer, .float');
-
-  // Welcome screen: closes on Enter, Escape, or by itself after a few seconds
-  let open = true;
-  behind.forEach(el => el.inert = true);
-  $('#enter').focus({ preventScroll: true });
-  function enter() {
-    if (!open) return;
-    open = false;
-    $('#welcome').classList.add('gone');
-    root.classList.remove('loading');
-    root.classList.add('ready');
-    behind.forEach(el => el.inert = false);
-  }
-  $('#enter').onclick = enter;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') enter(); });
-  setTimeout(enter, 3800);
 
   // With no number set, WhatsApp asks the sender to choose a contact.
   $$('[data-wa]').forEach(a => {
-    const about = a.dataset.item ? `the wholesale rate for Frog ${a.dataset.item}` : 'rates for Frog products';
-    a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(`Namaste! I run a shop. Please share ${about}.`)}`;
+    const about = a.dataset.item ? `the shop rate for Frog ${a.dataset.item}` : 'shop rates for Frog products';
+    a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(`Hello! I run a shop. Please share ${about}.`)}`;
     a.target = '_blank';
     a.rel = 'noopener';
   });
 
-  // Product filter
-  $$('[data-filter]').forEach(btn => btn.onclick = () => {
-    $$('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === btn));
-    $$('.arches li').forEach(li => {
-      li.hidden = btn.dataset.filter !== 'all' && li.dataset.type !== btn.dataset.filter;
-      li.classList.add('in');
-    });
-  });
-
-  // Pack row arrows
-  $$('[data-slide]').forEach(btn => btn.onclick = () => {
-    const row = $('#cats');
-    row.scrollBy({ left: btn.dataset.slide * row.clientWidth * .6, behavior: calm ? 'auto' : 'smooth' });
-  });
-
   $('#marquee').innerHTML += $('#marquee').innerHTML; // seamless loop
 
-  // Floating packs lean toward the pointer
-  if (!calm && matchMedia('(pointer: fine)').matches) {
-    $('.hero').addEventListener('pointermove', e => {
-      $('#floaters').style.setProperty('--x', e.clientX / innerWidth - .5);
-      $('#floaters').style.setProperty('--y', e.clientY / innerHeight - .5);
+  // Products and balls drift with the pointer
+  const hero = $('.hero');
+  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    hero.addEventListener('pointermove', e => {
+      if (document.documentElement.classList.contains('paused')) return;
+      hero.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3));
+      hero.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3));
     });
   }
+
+  // Visitors can stop the moving strip, rays and floating packs
+  const motion = $('.motion');
+  motion.addEventListener('click', () => {
+    const paused = document.documentElement.classList.toggle('paused');
+    motion.setAttribute('aria-pressed', paused);
+    motion.firstElementChild.className = paused ? 'ph ph-play' : 'ph ph-pause';
+  });
+
+  const toggle = $('.toggle'), menu = $('#menu');
+  const setMenu = open => {
+    menu.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open);
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    document.body.style.overflow = open ? 'hidden' : '';
+    $('main').inert = $('footer').inert = open;
+  };
+  toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  matchMedia('(min-width: 801px)').addEventListener('change', () => setMenu(false));
 
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
   }), { threshold: .12 });
   $$('.reveal').forEach(el => io.observe(el));
 
-  // Hide the floating button while the contact section has its own
-  new IntersectionObserver(([en]) => $('.float').classList.toggle('away', en.isIntersecting)).observe($('#contact'));
+  // Mark the section being read in the navigation
+  const spy = new IntersectionObserver(entries => entries.forEach(en => {
+    $$(`.links a[href="#${en.target.id}"]`).forEach(a => en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  $$('#products, #order, #why').forEach(s => spy.observe(s));
+
+  // Scroll story: each product takes the stage, then all three line up
+  const story = $('.story');
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    story.classList.add('live');
+    const lines = story.querySelectorAll('h2'), actors = story.querySelectorAll('.actor'), drops = story.querySelectorAll('.drop');
+    const cast = story.querySelector('.cast'), end = story.querySelector('.end');
+    let shown = -1, now = 0, running = false;
+    const mix = (a, b, t) => a + (b - a) * t;
+    const goal = () => {
+      const r = story.getBoundingClientRect();
+      return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) * 3;
+    };
+    // Where each product stands in each of the four scenes: [x, scale, tilt]
+    const poses = () => {
+      const W = cast.clientWidth, away = innerWidth, small = Math.min(.78, W * .3 / (actors[0].offsetWidth || 1));
+      return [
+        [[0, 1, -4], [-away, .8, 0], [-away, .8, 0], [-W * .31, small, -5]],
+        [[away, .8, 12], [0, 1, 3], [-away, .8, 0], [0, small, 0]],
+        [[away, .8, 0], [away, .8, 12], [0, 1, -3], [W * .31, small, 5]]
+      ];
+    };
+    const draw = s => {
+      const i = Math.min(2, Math.floor(s));
+      let t = Math.min(1, Math.max(0, (s - i - .3) / .5));   // hold still while people read
+      t = t * t * (3 - 2 * t);
+      poses().forEach((p, n) => {
+        const [x, k, r] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
+        const y = -cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
+        actors[n].style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
+      });
+      const burst = Math.max(0, 1 - s / .8), W = cast.clientWidth, H = cast.clientHeight;
+      drops.forEach((d, n) => {
+        const ang = n / drops.length * Math.PI * 2 + .4, far = .45 + (1 - burst) * .4;
+        d.style.transform = `translate(${Math.cos(ang) * W * far}px, ${Math.sin(ang) * H * (far + .08) - H * .4}px) rotate(${s * 200}deg)`;
+        d.style.opacity = s < .8 ? Math.min(1, burst * 2) : 0;
+      });
+      const scene = Math.round(t) + i;
+      if (scene !== shown) {
+        shown = scene;
+        story.dataset.scene = scene;
+        lines.forEach((l, n) => l.classList.toggle('on', n === scene));
+        end.inert = scene !== 3;
+      }
+    };
+    const loop = () => {
+      const g = goal();
+      now += (g - now) * .14;
+      if (Math.abs(g - now) < .001) now = g;
+      draw(now);
+      if (now !== g) requestAnimationFrame(loop); else running = false;
+    };
+    const kick = () => { if (!running) { running = true; requestAnimationFrame(loop); } };
+    addEventListener('scroll', kick, { passive: true });
+    addEventListener('resize', () => draw(now));
+    actors.forEach(img => img.addEventListener('load', () => draw(now)));
+    now = goal();
+    draw(now);
+  }
 })();
