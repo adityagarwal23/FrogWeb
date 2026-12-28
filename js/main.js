@@ -2,14 +2,36 @@
   const $ = s => document.querySelector(s);
   const $$ = s => document.querySelectorAll(s);
 
+  // Every WhatsApp link: data-wa="shop" asks about wholesale, data-item names a product.
   // With no number set, WhatsApp asks the sender to choose a contact.
+  const number = window.FROG_CONFIG.whatsapp;
   $$('[data-wa]').forEach(a => {
-    // The message arrives half written, so the sender only fills two blanks
-    const text = `Hello! Please share rates for Frog ${a.dataset.item || 'products'}.\nName or shop: \nTown: `;
-    a.href = `https://wa.me/${window.FROG_CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+    const text = a.dataset.wa === 'shop'
+      ? 'Hello Frog, I am interested in stocking Frog products at my shop. Could you please share more information about wholesale pricing and availability?'
+      : `Hello Frog, I would like to enquire about your ${a.dataset.item || 'products'}.`;
+    a.href = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
     a.target = '_blank';
     a.rel = 'noopener';
   });
+  $('[data-number]').textContent = number.replace(/^(91)(\d{5})(\d{5})$/, '+$1 $2 $3');
+
+  // The floating button waits until the banner's own button is gone, then steps aside while another button passes under it
+  const float = $('.float'), under = new Set();
+  let corner, banner = true;
+  const show = () => float.classList.toggle('aside', banner || under.size > 0);
+  new IntersectionObserver(([en]) => { banner = en.isIntersecting; show(); }, { rootMargin: '-72px 0px 0px' }).observe($('.hero .btn'));
+  const guard = () => {
+    if (corner) corner.disconnect();
+    under.clear();
+    const r = 88;   // the button and the gap around it
+    corner = new IntersectionObserver(entries => {
+      entries.forEach(en => under[en.isIntersecting ? 'add' : 'delete'](en.target));
+      show();
+    }, { rootMargin: `${r - innerHeight}px 0px 0px ${r - document.documentElement.clientWidth}px` });
+    $$('main .btn, main button').forEach(b => corner.observe(b));
+  };
+  guard();
+  addEventListener('resize', guard);
 
   // Products and balls drift with the pointer
   const hero = $('.hero');
@@ -99,23 +121,26 @@
     toggle.setAttribute('aria-expanded', open);
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     document.body.style.overflow = open ? 'hidden' : '';
-    $('main').inert = $('footer').inert = open;
+    $('main').inert = $('footer').inert = float.inert = open;
   };
   toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
   menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
-  matchMedia('(min-width: 801px)').addEventListener('change', () => setMenu(false));
+  matchMedia('(min-width: 861px)').addEventListener('change', () => setMenu(false));
 
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
   }), { threshold: .12 });
   $$('.reveal').forEach(el => io.observe(el));
 
-  // Mark the section being read in the navigation
-  const spy = new IntersectionObserver(entries => entries.forEach(en => {
-    $$(`.links a[href="#${en.target.id}"]`).forEach(a => en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-  }), { rootMargin: '-45% 0px -50% 0px' });
-  $$('#products, #wipe, #about, #order').forEach(s => spy.observe(s));
+  // Mark the section being read in the navigation: only the later one where two meet
+  const reading = new Set();
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => reading[en.isIntersecting ? 'add' : 'delete'](en.target.id));
+    const links = [...$$('.links a')], now = links.filter(a => reading.has(a.hash.slice(1))).pop();
+    links.forEach(a => a === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  $$('#products, #wipe, #shops, #about, #order').forEach(s => spy.observe(s));
 
   // The scroll story eases towards wherever the scroll has got to
   const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
@@ -155,7 +180,7 @@
   if (!calm) {
     story.classList.add('live');
     const lines = story.querySelectorAll('h2'), actors = story.querySelectorAll('.actor'), drops = story.querySelectorAll('.drop');
-    const cast = story.querySelector('.cast'), end = story.querySelector('.end'), scenes = [...story.querySelectorAll('.scenes img')];
+    const cast = story.querySelector('.cast'), asks = story.querySelectorAll('.ask'), scenes = [...story.querySelectorAll('.scenes img')];
     let shown = -1;
     // Where each product stands in each of the four scenes: [x, scale, tilt, lift]
     const poses = () => {
@@ -163,8 +188,8 @@
       const [a, b, c] = [...actors].map(el => el.offsetWidth || 1);
       let line;   // the last scene: two shelves on a phone, one row on wider screens
       if (W < 560) {
-        const k = Math.min(.6, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 8) / h), up = h * k / 2 + 6, total = (b + c) * k + 8;
-        line = [[0, k, -2, -up], [(b * k - total) / 2, k, 0, up], [(total - c * k) / 2, k, 0, up]];
+        const k = Math.min(.6, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 14) / h), up = h * k / 2 + 6, rise = cast.clientHeight * .1, total = (b + c) * k + 8;
+        line = [[0, k, -2, -up - rise], [(b * k - total) / 2, k, 0, up - rise], [(total - c * k) / 2, k, 0, up - rise]];
       } else {
         const sum = a + b + c, k = Math.min(.78, (W - 32) / sum);
         const gap = Math.max(8, Math.min(64, (W - 16 - sum * k) / 2)), half = (sum * k + gap * 2) / 2;
@@ -196,7 +221,7 @@
         shown = scene;
         story.dataset.scene = scene;
         lines.forEach((l, n) => l.classList.toggle('on', n === scene));
-        end.inert = scene !== 3;
+        asks.forEach((a, n) => { a.classList.toggle('on', n === scene); a.inert = n !== scene; });
       }
     });
   }
@@ -307,9 +332,11 @@
   wipe.querySelectorAll('.board').forEach(board => {
     const img = board.querySelector('img'), canvas = board.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sweep = board.querySelector('.sweep'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
-    let last = null, painted = 0, moves = 0, running = 0;
+    let last = null, painted = '', moves = 0, running = 0;
+    const shape = () => `${board.clientWidth}x${board.clientHeight}`;
     const state = clean => {
       board.classList.toggle('clean', clean);
+      board.classList.remove('touched');
       shine.textContent = clean ? 'Sparkling.' : '';
       sweep.textContent = clean ? 'Retry' : 'Try Frog';
       sweep.disabled = false;
@@ -318,7 +345,7 @@
       const W = board.clientWidth, dpr = Math.min(devicePixelRatio, 2);
       if (!W || !img.naturalWidth) return;
       cancelAnimationFrame(running);
-      painted = W;
+      painted = shape();
       canvas.width = W * dpr;
       canvas.height = board.clientHeight * dpr;
       grime(ctx, canvas.width, canvas.height, img, kind);
@@ -355,6 +382,7 @@
     };
     canvas.addEventListener('pointerdown', e => {
       last = at(e);
+      board.classList.add('touched');   // the hint has done its job
       canvas.setPointerCapture(e.pointerId);
       rub(last, [last[0] + .1, last[1]]);
     });
@@ -375,6 +403,7 @@
       if (board.classList.contains('clean')) return paint();
       if (calm) return state(true);
       sweep.disabled = true;
+      board.classList.add('touched');
       const start = performance.now(), lanes = 5, W = canvas.width, H = canvas.height;
       let prev = [0, H / lanes / 2];
       const step = now => {
@@ -386,7 +415,8 @@
       };
       running = requestAnimationFrame(step);
     });
-    new ResizeObserver(() => { if (board.clientWidth && board.clientWidth !== painted) paint(); }).observe(board);
+    // Height counts too: a stale picture would put the brush away from the finger
+    new ResizeObserver(() => { if (board.clientWidth && shape() !== painted) paint(); }).observe(board);
     img.addEventListener('load', paint);
   });
 
