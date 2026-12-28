@@ -13,7 +13,7 @@
     a.target = '_blank';
     a.rel = 'noopener';
   });
-  $('[data-number]').textContent = number.replace(/^(91)(\d{5})(\d{5})$/, '+$1 $2 $3');
+  $$('[data-number]').forEach(el => { el.textContent = number.replace(/^(91)(\d{5})(\d{5})$/, '+$1 $2 $3'); });
 
   // The floating button waits until the banner's own button is gone, then steps aside while another button passes under it
   const float = $('.float'), under = new Set();
@@ -172,7 +172,8 @@
   // Each backdrop melts into the next while the camera eases back
   const melt = (list, v, s) => list.forEach((img, n) => {
     if (n) img.style.opacity = clamp(v - n + 1);
-    img.style.transform = `scale(${1.1 - .03 * s})`;
+    // Closer in on the window, and a little higher on narrow screens, so its sill meets the packs
+    img.style.transform = `${n === 2 && innerWidth < 861 ? 'translateY(-5%) ' : ''}scale(${(n === 2 ? 1.36 : 1.1) - .03 * s})`;
   });
 
   // Scroll story: each product takes the stage, then all three line up
@@ -188,7 +189,7 @@
       const [a, b, c] = [...actors].map(el => el.offsetWidth || 1);
       let line;   // the last scene: two shelves on a phone, one row on wider screens
       if (W < 560) {
-        const k = Math.min(.6, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 14) / h), up = h * k / 2 + 6, rise = cast.clientHeight * .1, total = (b + c) * k + 8;
+        const k = Math.min(.7, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 14) / h), up = h * k / 2 + 6, rise = cast.clientHeight * .1, total = (b + c) * k + 8;
         line = [[0, k, -2, -up - rise], [(b * k - total) / 2, k, 0, up - rise], [(total - c * k) / 2, k, 0, up - rise]];
       } else {
         const sum = a + b + c, k = Math.min(.78, (W - 32) / sum);
@@ -206,7 +207,7 @@
       poses().forEach((p, n) => {
         const [x, k, r, lift] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
         const arc = p[i][0] === p[i + 1][0] ? 0 : Math.sin(t * Math.PI) * cast.clientHeight * .12;   // packs travel on a curve
-        const y = lift - arc - cast.clientHeight * .8 * (1 - k) * .5;   // keep small packs centred
+        const y = lift - arc - actors[0].offsetHeight * (1 - k) * .5;   // keep small packs centred
         actors[n].style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
       });
       melt(scenes, i + t, s);
@@ -228,7 +229,7 @@
 
   // Wipe it clean: grime is painted over a clean picture and rubbed away by hand
   const dice = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;   // the same dirt every visit
-  const grime = (ctx, W, H, img, kind) => {
+  const grime = (ctx, W, H, img, kind) => {   // returns where the dirt starts, as a share of the height
     const rnd = dice(kind === 'floor' ? 11 : 7), u = Math.max(W, H) / 100;
     const fill = (color, top = 0) => { ctx.fillStyle = color; ctx.fillRect(0, top, W, H - top); };
     const dot = (x, y, r, color) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = color; ctx.fill(); };
@@ -277,7 +278,7 @@
           ctx.stroke();
         }
       }
-      return;
+      return 0;
     }
 
     // A floor stays sharp under its mud; the wall is left alone
@@ -326,14 +327,19 @@
       ctx.restore();
     }
     for (let i = 0; i < 220; i++) dot(rnd() * W, floor + rnd() * deep, u * (.06 + rnd() * .24), '#3f2c1780');
+    return clamp(floor / H);
   };
 
   const wipe = $('.wipe');
   wipe.querySelectorAll('.board').forEach(board => {
     const img = board.querySelector('img'), canvas = board.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const sweep = board.querySelector('.sweep'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
-    let last = null, painted = '', moves = 0, running = 0;
+    const sweep = board.querySelector('.sweep'), cloth = board.querySelector('.cloth'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
+    let last = null, painted = '', moves = 0, running = 0, top = 0, finger = 56;
     const shape = () => `${board.clientWidth}x${board.clientHeight}`;
+    const place = (x, y) => {   // the handle, kept inside the picture
+      const r = 40, W = board.clientWidth, H = board.clientHeight;
+      cloth.style.transform = `translate(${Math.min(W - r, Math.max(r, x))}px, ${Math.min(H - r, Math.max(r, y))}px)`;
+    };
     const state = clean => {
       board.classList.toggle('clean', clean);
       board.classList.remove('touched');
@@ -348,10 +354,12 @@
       painted = shape();
       canvas.width = W * dpr;
       canvas.height = board.clientHeight * dpr;
-      grime(ctx, canvas.width, canvas.height, img, kind);
+      top = grime(ctx, canvas.width, canvas.height, img, kind);
+      place(W / 2, board.clientHeight / 2);
+      board.style.setProperty('--done', 0);
       state(false);
     };
-    const brush = () => Math.max(canvas.width * .15, canvas.width / board.clientWidth * 56);
+    const brush = () => Math.max(canvas.width * .15, canvas.width / board.clientWidth * finger);
     const rub = (from, to, width = brush()) => {   // a soft edge round a clear middle
       ctx.save();
       ctx.globalCompositeOperation = 'destination-out';
@@ -372,32 +380,46 @@
       const look = probe.getContext('2d', { willReadFrequently: true });
       look.drawImage(canvas, 0, 0, 40, 30);
       const data = look.getImageData(0, 0, 40, 30).data;
+      const from = Math.ceil(top * 30) * 40;   // only the dirty part counts
       let clear = 0;
-      for (let i = 3; i < data.length; i += 4) if (data[i] < 60) clear++;
-      return clear > 1200 * .62;
+      for (let i = from; i < 1200; i++) if (data[i * 4 + 3] < 60) clear++;
+      const done = clear / (1200 - from) / .62;
+      board.style.setProperty('--done', Math.min(1, done).toFixed(3));
+      return done > 1;
     };
     const at = e => {
       const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
       return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
     };
-    canvas.addEventListener('pointerdown', e => {
-      last = at(e);
-      board.classList.add('touched');   // the hint has done its job
-      canvas.setPointerCapture(e.pointerId);
-      rub(last, [last[0] + .1, last[1]]);
+    const hold = on => cloth.classList.toggle('held', on);
+    const carry = () => { const k = board.clientWidth / canvas.width; place(last[0] * k, last[1] * k); };
+    // Grab the handle or the picture itself; both wipe
+    [cloth, canvas].forEach(el => {
+      el.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button || sweep.disabled) return;
+        finger = e.pointerType === 'touch' ? 76 : 64;   // a fingertip hides more of the picture
+        last = at(e);
+        board.classList.add('touched');   // the hint has done its job
+        el.setPointerCapture(e.pointerId);
+        rub(last, [last[0] + .1, last[1]]);
+        hold(true);
+        carry();
+      });
+      el.addEventListener('pointermove', e => {
+        if (!last || !e.isPrimary) return;
+        const next = at(e);
+        rub(last, next);
+        last = next;
+        carry();
+        if (++moves % 6 === 0 && mostlyClean()) { last = null; hold(false); state(true); }
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => el.addEventListener(name, () => {
+        if (!last) return;
+        last = null;
+        hold(false);
+        if (mostlyClean()) state(true);
+      }));
     });
-    canvas.addEventListener('pointermove', e => {
-      if (!last) return;
-      const next = at(e);
-      rub(last, next);
-      last = next;
-      if (++moves % 10 === 0 && mostlyClean()) { last = null; state(true); }
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => canvas.addEventListener(name, () => {
-      if (!last) return;
-      last = null;
-      if (mostlyClean()) state(true);
-    }));
     // For anyone who would rather not drag
     sweep.addEventListener('click', () => {
       if (board.classList.contains('clean')) return paint();
@@ -411,6 +433,8 @@
         const next = [W * (lane % 2 ? 1 - f : f), H * (lane + .5) / lanes];
         rub(prev, next, Math.max(brush(), H / lanes * 1.5));
         prev = next;
+        place(next[0] / W * board.clientWidth, next[1] / H * board.clientHeight);
+        board.style.setProperty('--done', t);
         if (t < 1) running = requestAnimationFrame(step); else state(true);
       };
       running = requestAnimationFrame(step);
@@ -423,6 +447,7 @@
   const tabs = wipe.querySelectorAll('.tabs button'), panes = wipe.querySelectorAll('.pane');
   const pick = kind => {
     wipe.dataset.kind = kind;
+    wipe.querySelector('.how').textContent = wipe.querySelector(`[data-pane="${kind}"]`).dataset.how;
     tabs.forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.pane === kind));
     panes.forEach(pane => { pane.hidden = pane.dataset.kind !== kind; });
   };
