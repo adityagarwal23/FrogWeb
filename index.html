@@ -31,7 +31,7 @@
 <link rel="preload" as="font" type="font/woff2" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/Phosphor.woff2" crossorigin>
 <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
 <link rel="preload" as="image" href="assets/scenes/curtain.webp">
-<link rel="stylesheet" href="css/styles.css?v=49">
+<link rel="stylesheet" href="css/styles.css?v=52">
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Frog","url":"https://adityagarwal23.github.io/FrogWeb/","logo":"https://adityagarwal23.github.io/FrogWeb/assets/icon-512.png","description":"Naphthalene balls, white phenol and glass cleaner for homes and shops.","address":{"@type":"PostalAddress","addressLocality":"Ghaziabad","addressCountry":"IN"}}</script>
 </head>
@@ -99,21 +99,26 @@
 
 <section class="section wrap wipe" id="wipe" aria-labelledby="wipeTitle">
   <h2 id="wipeTitle">Wipe it <span>clean.</span></h2>
-  <p class="body-3 muted how">Drag the handle to wipe off the grime.</p>
+  <p class="body-3 muted how">Spray it, wipe it, see yourself shine.</p>
   <div class="tabs" role="group" aria-label="Choose what to clean">
-    <button type="button" data-pane="window" data-how="Drag the handle to wipe off the grime." aria-pressed="true">Window</button>
-    <button type="button" data-pane="floor" data-how="Drag the handle to mop up the mud." aria-pressed="false">Floor</button>
+    <button type="button" data-pane="mirror" data-how="Spray it, wipe it, see yourself shine." aria-pressed="true">Mirror</button>
+    <button type="button" data-pane="floor" data-how="Pour it, mop it, see it shine." aria-pressed="false">Floor</button>
   </div>
 
-  <div class="pane" data-kind="window">
-    <div class="board">
-      <img src="assets/scenes/glass.webp" alt="A window looking out on green trees" width="1600" height="1200" loading="lazy">
+  <div class="pane" data-kind="mirror">
+    <div class="board" data-phase="off">
+      <video playsinline muted aria-label="Your camera, shown as a mirror"></video>
       <canvas aria-hidden="true"></canvas>
       <div class="cloth" aria-hidden="true"><i class="ph ph-arrows-left-right"></i></div>
-      <p class="hint" aria-hidden="true">Wipe side to side</p>
+      <p class="hint" aria-hidden="true">Now wipe side to side</p>
       <div class="gauge" aria-hidden="true"><i></i></div>
       <p class="shine" role="status"></p>
-      <button type="button" class="btn sweep">Try Frog</button>
+      <img class="shot" alt="Your picture, wiped clean with Frog">
+      <button type="button" class="trigger" aria-label="Spray Frog glass cleaner"><span>Tap to spray</span><b class="pack"><img src="assets/photos/glass-spray-s.webp" alt="" width="230" height="640" loading="lazy"><i class="mouth"></i></b></button>
+      <div class="tools"><button type="button" class="flip" aria-label="Switch camera" hidden><i class="ph ph-camera-rotate" aria-hidden="true"></i></button><button type="button" class="off" aria-label="Turn off camera"><i class="ph ph-video-camera-slash" aria-hidden="true"></i></button></div>
+      <div class="end"><button type="button" class="btn snap"><i class="ph ph-camera" aria-hidden="true"></i>Take a picture</button><button type="button" class="btn share"><i class="ph ph-share-network" aria-hidden="true"></i>Share</button><button type="button" class="btn save"><i class="ph ph-download-simple" aria-hidden="true"></i>Save</button></div>
+      <button type="button" class="btn sweep">Wipe it for me</button>
+      <div class="start"><h3>This mirror is filthy.<br>Clean it with Frog.</h3><button type="button" class="btn go"><i class="ph ph-camera" aria-hidden="true"></i>Use my camera</button><p class="note" role="status">Nothing leaves your device unless you share it.</p></div>
     </div>
     <div class="buy">
       <div class="bottle"><img src="assets/photos/glass-can-s.webp" alt="Frog glass cleaner can" width="371" height="640" loading="lazy"><img src="assets/photos/glass-spray-s.webp" alt="Frog glass cleaner spray bottle" width="230" height="640" loading="lazy"></div>
@@ -124,14 +129,15 @@
   </div>
 
   <div class="pane" data-kind="floor">
-    <div class="board">
-      <img src="assets/scenes/mopped.webp" alt="A shining white marble floor" width="1600" height="1200" loading="lazy">
+    <div class="board" data-phase="dirty">
+      <img class="under" src="assets/scenes/mopped.webp" alt="A shining white marble floor" width="1600" height="1200" loading="lazy">
       <canvas aria-hidden="true"></canvas>
       <div class="cloth" aria-hidden="true"><i class="ph ph-arrows-left-right"></i></div>
-      <p class="hint" aria-hidden="true">Wipe side to side</p>
+      <p class="hint" aria-hidden="true">Now wipe side to side</p>
       <div class="gauge" aria-hidden="true"><i></i></div>
       <p class="shine" role="status"></p>
-      <button type="button" class="btn sweep">Try Frog</button>
+      <button type="button" class="trigger" aria-label="Pour Frog white phenol"><span>Tap to pour</span><b class="pack"><img src="assets/photos/phenyl-one-s.webp" alt="" width="222" height="640" loading="lazy"><i class="mouth"></i></b></button>
+      <button type="button" class="btn sweep">Wipe it for me</button>
     </div>
     <div class="buy">
       <div class="bottle"><img src="assets/photos/phenyl-s.webp" alt="Frog white phenol bottles" width="439" height="640" loading="lazy"></div>
@@ -142,11 +148,24 @@
   </div>
 </section>
 
-<section class="wrap balls" id="naphthalene" aria-labelledby="ballsTitle">
-  <div class="buy row reveal">
-    <div class="bottle"><img src="assets/photos/box-s.webp" alt="Frog naphthalene balls box" width="507" height="640" loading="lazy"><img src="assets/photos/pouch-s.webp" alt="Frog naphthalene balls pouch" width="485" height="640" loading="lazy"></div>
-    <div class="about"><h2 class="heading-5" id="ballsTitle">Naphthalene balls</h2><p class="body-3 muted">100% pure, export quality. Helps protect woollens and stored clothes from moths and insects.</p><p class="caption-1 safety"><i class="ph ph-warning" aria-hidden="true"></i>Harmful if swallowed: keep away from children and pets. Air and wash clothes before wearing. Don’t use with baby clothes.</p></div>
-    <a class="btn wa" data-wa data-item="Naphthalene Balls" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Enquire on WhatsApp<span class="sr"> about naphthalene balls</span></a>
+<section class="section wrap balls" id="naphthalene" aria-labelledby="ballsTitle">
+  <h2 id="ballsTitle">Keep woollens <span>whole.</span></h2>
+  <p class="body-3 muted">Slide left to see them stored with Frog balls.</p>
+  <div class="pane">
+    <div class="versus" style="--at:84">
+      <img src="assets/scenes/wool-with.webp" alt="Folded woollens in good shape, stored with Frog naphthalene balls" width="1280" height="610" loading="lazy" draggable="false">
+      <img class="before" src="assets/scenes/wool-without.webp" alt="The same woollens stored without, full of moth holes" width="1280" height="610" loading="lazy" draggable="false">
+      <p class="tag" aria-hidden="true">Without Frog</p>
+      <p class="tag with" aria-hidden="true">With Frog</p>
+      <input type="range" min="0" max="100" value="84" aria-label="Compare woollens without and with Frog balls">
+      <div class="divide" aria-hidden="true"><i class="ph ph-arrows-left-right"></i><span>Slide left</span></div>
+    </div>
+    <div class="buy">
+      <div class="bottle"><img src="assets/photos/box-s.webp" alt="Frog naphthalene balls box" width="507" height="640" loading="lazy"><img src="assets/photos/pouch-s.webp" alt="Frog naphthalene balls pouch" width="485" height="640" loading="lazy"></div>
+      <div class="about"><h3 class="heading-5">Naphthalene balls</h3><p class="body-3 muted">100% pure, export quality. Helps protect woollens and stored clothes from moths and insects.</p></div>
+      <p class="caption-1 safety"><i class="ph ph-warning" aria-hidden="true"></i>Harmful if swallowed: keep away from children and pets. Air and wash clothes before wearing. Don’t use with baby clothes.</p>
+      <a class="btn wa" data-wa data-item="Naphthalene Balls" href="#contact"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Enquire on WhatsApp<span class="sr"> about naphthalene balls</span></a>
+    </div>
   </div>
 </section>
 
@@ -194,6 +213,7 @@
 <footer><img src="assets/logo.svg" alt="Frog" width="520" height="194" loading="lazy"></footer>
 <a class="float" data-wa href="#contact" aria-label="Chat on WhatsApp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span aria-hidden="true"><b>Chat on WhatsApp</b></span></a>
 <script src="js/config.js?v=2"></script>
-<script src="js/main.js?v=36"></script>
+<script src="js/wipe.js?v=6"></script>
+<script src="js/main.js?v=38"></script>
 </body>
 </html>

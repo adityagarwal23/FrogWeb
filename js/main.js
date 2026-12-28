@@ -227,7 +227,7 @@
     });
   }
 
-  // Wipe it clean: grime is painted over a clean picture and rubbed away by hand
+  // Wipe it clean: grime over a clean picture, loosened by Frog and rubbed away by hand
   const dice = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;   // the same dirt every visit
   const grime = (ctx, W, H, img, kind) => {   // returns where the dirt starts, as a share of the height
     const rnd = dice(kind === 'floor' ? 11 : 7), u = Math.max(W, H) / 100;
@@ -240,16 +240,9 @@
       dot(x, y, r, g);
     };
 
-    const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight), sw = W / cover, sh = H / cover;
-    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
     ctx.lineCap = 'round';
 
-    if (kind === 'window') {
-      // The view behind goes soft: shrink it, then stretch it back
-      const soft = [20, 6].map(by => Object.assign(document.createElement('canvas'), { width: Math.ceil(W / by), height: Math.ceil(H / by) }));
-      soft[0].getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, soft[0].width, soft[0].height);
-      soft[1].getContext('2d').drawImage(soft[0], 0, 0, soft[1].width, soft[1].height);
-      ctx.drawImage(soft[1], 0, 0, W, H);
+    if (kind !== 'floor') {
       fill('#8d826c85');
       for (let i = 0; i < 70; i++) blot(rnd() * W, rnd() * H, u * (3 + rnd() * 11), '#6e5c3c4d');
       for (let i = 0; i < 40; i++) blot(rnd() * W, rnd() * H, u * (2 + rnd() * 6), '#ffffff52');
@@ -281,8 +274,8 @@
       return 0;
     }
 
-    // A floor stays sharp under its mud; the wall is left alone
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    // Mud on the floor; the wall is left alone
+    const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight), sy = (img.naturalHeight - H / cover) / 2;
     const floor = (img.naturalHeight * .245 - sy) * cover, deep = H - floor;   // where wall meets floor in the picture
     fill('#8a73507a', floor);
     for (let i = 0; i < 60; i++) blot(rnd() * W, floor + u * 3 + rnd() * (deep - u * 3), u * (2 + rnd() * 6), '#5b421f52');
@@ -332,7 +325,8 @@
 
   const wipe = $('.wipe');
   wipe.querySelectorAll('.board').forEach(board => {
-    const img = board.querySelector('img'), canvas = board.querySelector('canvas'), ctx = canvas.getContext('2d');
+    const img = board.querySelector('img.under'), canvas = board.querySelector('canvas');
+    const layer = document.createElement('canvas'), ctx = layer.getContext('2d');   // what wiping rubs away
     const sweep = board.querySelector('.sweep'), cloth = board.querySelector('.cloth'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
     let last = null, painted = '', moves = 0, running = 0, top = 0, finger = 56;
     const shape = () => `${board.clientWidth}x${board.clientHeight}`;
@@ -344,17 +338,21 @@
       board.classList.toggle('clean', clean);
       board.classList.remove('touched');
       shine.textContent = clean ? 'Sparkling.' : '';
-      sweep.textContent = clean ? 'Retry' : 'Try Frog';
+      sweep.textContent = clean ? 'Retry' : 'Wipe it for me';
       sweep.disabled = false;
+      if (clean) frog.clean();
     };
     const paint = () => {
-      const W = board.clientWidth, dpr = Math.min(devicePixelRatio, 2);
-      if (!W || !img.naturalWidth) return;
+      const W = board.clientWidth, dpr = Math.min(devicePixelRatio, 1.5);
+      if (!W || (img && !img.naturalWidth) || frog.holding) return;
       cancelAnimationFrame(running);
       painted = shape();
       canvas.width = W * dpr;
       canvas.height = board.clientHeight * dpr;
-      top = grime(ctx, canvas.width, canvas.height, img, kind);
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+      ctx.fillRect(0, 0, layer.width, layer.height);
+      top = frog.dirty();
       place(W / 2, board.clientHeight / 2);
       board.style.setProperty('--done', 0);
       state(false);
@@ -374,11 +372,12 @@
         ctx.stroke();
       });
       ctx.restore();
+      frog.rubbed();
     };
     const mostlyClean = () => {
       const probe = Object.assign(document.createElement('canvas'), { width: 40, height: 30 });
       const look = probe.getContext('2d', { willReadFrequently: true });
-      look.drawImage(canvas, 0, 0, 40, 30);
+      look.drawImage(layer, 0, 0, 40, 30);
       const data = look.getImageData(0, 0, 40, 30).data;
       const from = Math.ceil(top * 30) * 40;   // only the dirty part counts
       let clear = 0;
@@ -397,6 +396,7 @@
     [cloth, canvas].forEach(el => {
       el.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button || sweep.disabled) return;
+        if (!frog.wet) return frog.spray();   // tapping the dirt works too
         finger = e.pointerType === 'touch' ? 76 : 64;   // a fingertip hides more of the picture
         last = at(e);
         board.classList.add('touched');   // the hint has done its job
@@ -420,9 +420,10 @@
         if (mostlyClean()) state(true);
       }));
     });
+    const frog = window.frogWipe({ board, canvas, layer, img, kind, grime, calm, repaint: () => { painted = ''; board.classList.remove('clean'); paint(); } });
     // For anyone who would rather not drag
     sweep.addEventListener('click', () => {
-      if (board.classList.contains('clean')) return paint();
+      if (board.classList.contains('clean')) return frog.again();
       if (calm) return state(true);
       sweep.disabled = true;
       board.classList.add('touched');
@@ -441,7 +442,7 @@
     });
     // Height counts too: a stale picture would put the brush away from the finger
     new ResizeObserver(() => { if (board.clientWidth && shape() !== painted) paint(); }).observe(board);
-    img.addEventListener('load', paint);
+    if (img) img.addEventListener('load', paint);
   });
 
   const tabs = wipe.querySelectorAll('.tabs button'), panes = wipe.querySelectorAll('.pane');
@@ -452,5 +453,23 @@
     panes.forEach(pane => { pane.hidden = pane.dataset.kind !== kind; });
   };
   tabs.forEach(tab => tab.addEventListener('click', () => pick(tab.dataset.pane)));
-  pick('window');
+  pick('mirror');
+
+  // Woollens with and without: the divider follows the finger, or the arrow keys through the range
+  const versus = $('.versus'), range = versus.querySelector('input');
+  const slide = at => { range.value = at; versus.style.setProperty('--at', range.value); labels(); };
+  const labels = () => {   // each label only while its own side has room for it
+    const W = versus.clientWidth, x = W * range.value / 100, [a, b] = versus.querySelectorAll('.tag');
+    a.style.opacity = +(x > a.offsetLeft + a.offsetWidth + 8);
+    b.style.opacity = +(x < b.offsetLeft - 8);
+  };
+  new ResizeObserver(labels).observe(versus);
+  const drag = e => { const r = versus.getBoundingClientRect(); versus.classList.add('touched'); slide((e.clientX - r.left) / r.width * 100); };
+  versus.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button) return;
+    versus.setPointerCapture(e.pointerId);
+    drag(e);
+  });
+  versus.addEventListener('pointermove', e => { if (versus.hasPointerCapture(e.pointerId)) drag(e); });
+  range.addEventListener('input', () => { versus.classList.add('touched'); slide(range.value); });
 })();
