@@ -470,7 +470,7 @@
   tabs.forEach(tab => tab.addEventListener('click', () => pick(tab.dataset.pane)));
   pick('mirror');
 
-  // Woollens with and without: the divider follows the finger, or the arrow keys through the range
+  // Woolens with and without: the divider follows the finger, or the arrow keys through the range
   const versus = $('.versus'), range = versus.querySelector('input');
   const slide = at => { range.value = at; versus.style.setProperty('--at', range.value); labels(); };
   const labels = () => {   // each label only while its own side has room for it

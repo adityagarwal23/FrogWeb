@@ -323,7 +323,7 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 @keyframes glint{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 html:not(.js) .pane[data-kind=mirror],html:not(.js) .cloth,html:not(.js) .pail,html:not(.js) .gauge,html:not(.js) .hint,html:not(.js) .tabs,html:not(.js) .sweep,html:not(.js) .how{display:none}
 
-/* Woollens with and without: one picture over the other, cut at the divider */
+/* Woolens with and without: one picture over the other, cut at the divider */
 .how{text-wrap:balance}
 .section.balls>p{margin-bottom:24px;text-wrap:balance}
 .balls .bottle{height:184px}
