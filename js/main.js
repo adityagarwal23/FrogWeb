@@ -2,19 +2,6 @@
   const $ = s => document.querySelector(s);
   const $$ = s => document.querySelectorAll(s);
 
-  // Every WhatsApp link: data-wa="shop" asks about wholesale, data-item names a product.
-  // With no number set, WhatsApp asks the sender to choose a contact.
-  const number = window.FROG_CONFIG.whatsapp;
-  $$('[data-wa]').forEach(a => {
-    const text = a.dataset.wa === 'shop'
-      ? 'Hello Frog, I am interested in stocking Frog products at my shop. Could you please share more information about wholesale pricing and availability?'
-      : `Hello Frog, I would like to enquire about your ${a.dataset.item || 'products'}.`;
-    a.href = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-  });
-  $$('[data-number]').forEach(el => { el.textContent = number.replace(/^(91)(\d{5})(\d{5})$/, '+$1 $2 $3'); });
-
   // The floating button waits until the banner's own button is gone, then steps aside while another button passes under it
   const float = $('.float'), under = new Set();
   let corner, banner = true;
@@ -121,7 +108,7 @@
     toggle.setAttribute('aria-expanded', open);
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     document.body.style.overflow = open ? 'hidden' : '';
-    $('main').inert = $('footer').inert = float.inert = open;
+    $('main').inert = float.inert = open;
   };
   toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
   menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
@@ -132,6 +119,8 @@
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
   }), { threshold: .12 });
   $$('.reveal').forEach(el => io.observe(el));
+  // The order steps wait until they are properly in view, then load
+  new IntersectionObserver(([en], me) => { if (en.isIntersecting) { en.target.classList.add('in'); me.disconnect(); } }, { threshold: .45 }).observe($('.load'));
 
   // Mark the section being read in the navigation: only the later one where two meet
   const reading = new Set();
@@ -327,18 +316,27 @@
   wipe.querySelectorAll('.board').forEach(board => {
     const img = board.querySelector('img.under'), canvas = board.querySelector('canvas');
     const layer = document.createElement('canvas'), ctx = layer.getContext('2d');   // what wiping rubs away
-    const sweep = board.querySelector('.sweep'), cloth = board.querySelector('.cloth'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
-    let last = null, painted = '', moves = 0, running = 0, top = 0, finger = 56;
+    const sweep = board.querySelector('.sweep'), cloth = board.querySelector('.cloth'), pail = board.querySelector('.pail.front'), shine = board.querySelector('.shine'), kind = board.closest('.pane').dataset.kind;
+    let last = null, painted = '', moves = 0, running = 0, top = 0, finger = 56, was = 0;
+    const floor = kind === 'floor';
     const shape = () => `${board.clientWidth}x${board.clientHeight}`;
     const place = (x, y) => {   // the handle, kept inside the picture
       const r = 40, W = board.clientWidth, H = board.clientHeight;
-      cloth.style.transform = `translate(${Math.min(W - r, Math.max(r, x))}px, ${Math.min(H - r, Math.max(r, y))}px)`;
+      if (floor) {
+        cloth.style.setProperty('--lean', Math.max(-9, Math.min(9, (x - was) * .9)).toFixed(1));   // the strands trail behind
+        was = x;
+        // The bucket gets out of the way as the mop comes near it
+        const near = 70, side = pail.offsetWidth / 2 + near;
+        if (board.dataset.phase === 'wet' && y + near > pail.offsetTop && Math.abs(x - pail.offsetLeft - pail.offsetWidth / 2) < side) board.classList.add('near');
+      }
+      cloth.style.translate = `${Math.min(W - r, Math.max(r, x))}px ${Math.min(H - r, Math.max(r, y))}px`;   // not transform: growing when held would push it off the finger
     };
     const state = clean => {
       board.classList.toggle('clean', clean);
-      board.classList.remove('touched');
+      board.classList.remove('touched', 'auto', 'dip');
+      if (!clean) board.classList.remove('near');
       shine.textContent = clean ? 'Sparkling.' : '';
-      sweep.textContent = clean ? 'Retry' : 'Wipe it for me';
+      sweep.textContent = clean ? 'Retry' : floor ? 'Mop it for me' : 'Wipe it for me';
       sweep.disabled = false;
       if (clean) frog.clean();
     };
@@ -356,6 +354,13 @@
       place(W / 2, board.clientHeight / 2);
       board.style.setProperty('--done', 0);
       state(false);
+    };
+    // The whole picture, corner to corner: straight lanes on the glass, an S on the floor. In page pixels
+    const route = t => {
+      const W = board.clientWidth, H = board.clientHeight, lanes = 5;
+      if (floor) return [W / 2 + (W / 2 - 48) * Math.cos(t * lanes * Math.PI), H * (top + (1 - top) * (.1 + .82 * t))];
+      const lane = Math.min(lanes - 1, Math.floor(t * lanes)), f = t * lanes - lane;
+      return [W * (lane % 2 ? 1 - f : f), H * (lane + .5) / lanes];
     };
     const brush = () => Math.max(canvas.width * .15, canvas.width / board.clientWidth * finger);
     const rub = (from, to, width = brush()) => {   // a soft edge round a clear middle
@@ -395,9 +400,12 @@
     // Grab the handle or the picture itself; both wipe
     [cloth, canvas].forEach(el => {
       el.addEventListener('pointerdown', e => {
-        if (!e.isPrimary || e.button || sweep.disabled) return;
+        if (!e.isPrimary || e.button) return;
+        cancelAnimationFrame(running);   // a hand on it takes over
+        board.classList.remove('auto');
+        sweep.disabled = false;
         if (!frog.wet) return frog.spray();   // tapping the dirt works too
-        finger = e.pointerType === 'touch' ? 76 : 64;   // a fingertip hides more of the picture
+        finger = floor ? cloth.firstElementChild.clientWidth : e.pointerType === 'touch' ? 76 : 64;   // a fingertip hides more of the picture
         last = at(e);
         board.classList.add('touched');   // the hint has done its job
         el.setPointerCapture(e.pointerId);
@@ -420,25 +428,32 @@
         if (mostlyClean()) state(true);
       }));
     });
-    const frog = window.frogWipe({ board, canvas, layer, img, kind, grime, calm, repaint: () => { painted = ''; board.classList.remove('clean'); paint(); } });
-    // For anyone who would rather not drag
-    sweep.addEventListener('click', () => {
-      if (board.classList.contains('clean')) return frog.again();
-      if (calm) return state(true);
+    const run = () => {
       sweep.disabled = true;
-      board.classList.add('touched');
-      const start = performance.now(), lanes = 5, W = canvas.width, H = canvas.height;
-      let prev = [0, H / lanes / 2];
+      board.classList.add('touched', 'auto');
+      if (floor) finger = cloth.firstElementChild.clientWidth;
+      const from = performance.now(), k = canvas.width / board.clientWidth, spread = canvas.height / 5 * 1.5;
+      let prev = route(0);
       const step = now => {
-        const t = clamp((now - start) / 900), lane = Math.min(lanes - 1, Math.floor(t * lanes)), f = t * lanes - lane;
-        const next = [W * (lane % 2 ? 1 - f : f), H * (lane + .5) / lanes];
-        rub(prev, next, Math.max(brush(), H / lanes * 1.5));
+        const t = clamp((now - from) / (floor ? 4600 : 900)), next = route(t);
+        rub(prev.map(v => v * k), next.map(v => v * k), floor ? brush() : Math.max(brush(), spread));
         prev = next;
-        place(next[0] / W * board.clientWidth, next[1] / H * board.clientHeight);
+        place(...next);
         board.style.setProperty('--done', t);
         if (t < 1) running = requestAnimationFrame(step); else state(true);
       };
       running = requestAnimationFrame(step);
+    };
+    const frog = window.frogWipe({
+      board, canvas, layer, img, kind, grime, calm, start: () => route(0),
+      repaint: () => { painted = ''; board.classList.remove('clean'); paint(); },
+      ready: () => { if (floor && !calm) run(); }   // the floor mops itself unless someone grabs the mop
+    });
+    // For anyone who would rather not drag
+    sweep.addEventListener('click', () => {
+      if (board.classList.contains('clean')) return frog.again();
+      if (calm) return state(true);
+      run();
     });
     // Height counts too: a stale picture would put the brush away from the finger
     new ResizeObserver(() => { if (board.clientWidth && shape() !== painted) paint(); }).observe(board);

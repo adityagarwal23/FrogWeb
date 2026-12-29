@@ -1,11 +1,11 @@
-// Dirty glass and a dirty floor. One tap puts Frog on, the dirt melts, and a wipe finishes it.
+// Dirty glass and a dirty floor. One tap sprays the glass, or pours Frog into a bucket and dips the mop. Then the dirt is wiped away.
 // The glass is the visitor's own camera. It only starts on a tap, and stops when it leaves the screen. Nothing is sent anywhere.
-window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) => {
+window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint, start, ready: done }) => {
   const $ = s => board.querySelector(s);
-  const video = $('video'), pour = kind === 'floor', bottle = $('.trigger'), mouth = $('.mouth'), say = $('.shine');
+  const video = $('video'), pour = kind === 'floor', bottle = $('.trigger'), mouth = $('.mouth'), mop = $('.cloth'), pail = $('.pail'), say = $('.shine');
   const sheet = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d')]; };
   const [dirt, dirtCtx] = sheet(), [foam, foamCtx] = sheet(), [tiny, tinyCtx] = sheet(), view = canvas.getContext('2d');
-  const LAST = pour ? 3000 : 2600, BITES = 8, flat = pour ? .45 : 1;   // a floor is seen at a slant, so its puddles are flat
+  const LAST = pour ? 4100 : 2600, DIP = 2200, BITES = 8;
   let stream = null, facing = 'user', haze = 1, raf = 0, top = 0, drops = [], drips = [], began = 0, before = 0;
 
   const phase = name => { board.dataset.phase = name; };
@@ -58,34 +58,30 @@ window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) =>
     if (is('spraying')) work(now, W, H);
   };
 
-  // Where the liquid lands, and when. Three squeezes down the glass, or one puddle spreading over the floor
+  // Where the drops land, and when: three squeezes, top to bottom
   const aim = () => {
-    const W = canvas.width, H = canvas.height, cols = pour ? 11 : 8, rows = pour ? 7 : 6, from = top * H, deep = H - from, jitter = () => (Math.random() - .5) * .8;
+    const W = canvas.width, H = canvas.height, cols = 8, rows = 6, jitter = () => (Math.random() - .5) * .8;
     drops = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const x = (c + .5 + jitter()) / cols * W, y = from + (r + .5 + jitter()) / rows * deep;
-      const at = pour ? 560 + Math.hypot(x - W * .6, (y - from - deep * .62) / flat) / Math.hypot(W * .6, deep * .62 / flat) * 1350 : Math.floor(r / 2) * 480 + 60 + Math.random() * 260;
+      const x = (c + .5 + jitter()) / cols * W, y = (r + .5 + jitter()) / rows * H;
+      const at = Math.floor(r / 2) * 480 + 60 + Math.random() * 260;
       drops.push({ x, y, at, landed: false, bites: 0 });
     }
-    drips = pour ? [] : Array.from({ length: 13 }, (_, n) => ({ x: (n + .2 + Math.random() * .6) / 13 * W, y: H * (.04 + Math.random() * .55), end: H * (.45 + Math.random() * .6), v: H * (.18 + Math.random() * .4), w: .3 + Math.random() * .4, at: 420 + Math.random() * 1000 }));
+    drips = Array.from({ length: 13 }, (_, n) => ({ x: (n + .2 + Math.random() * .6) / 13 * W, y: H * (.04 + Math.random() * .55), end: H * (.45 + Math.random() * .6), v: H * (.18 + Math.random() * .4), w: .3 + Math.random() * .4, at: 420 + Math.random() * 1000 }));
   };
-  const put = (ctx, x, y, r) => ctx.drawImage(stamp, x - r, y - r * flat, r * 2, r * 2 * flat);
+  const put = (ctx, x, y, r) => ctx.drawImage(stamp, x - r, y - r, r * 2, r * 2);
   const melt = (x, y, r, strength) => {
     dirtCtx.globalCompositeOperation = 'destination-out';
     dirtCtx.globalAlpha = strength;
     put(dirtCtx, x, y, r);
   };
   const suds = (x, y, u) => {
-    foamCtx.save();
-    foamCtx.beginPath();
-    foamCtx.rect(0, top * canvas.height, canvas.width, canvas.height);   // never on the wall
-    foamCtx.clip();
-    foamCtx.globalAlpha = pour ? .36 : .26;
+    foamCtx.globalAlpha = .26;
     put(foamCtx, x, y, u * 13);   // a thin wet film, wide enough to join up with its neighbours
     foamCtx.globalAlpha = 1;
     for (let i = 0; i < 46; i++) {   // fine droplets, a few of them fat
-      const a = Math.random() * 7, d = Math.sqrt(Math.random()) * u * 10, s = u * (.08 + Math.pow(Math.random(), 4) * .7), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * flat;
-      const round = (dx, dy, r, a0 = 0, a1 = 7) => { foamCtx.beginPath(); foamCtx.ellipse(px + dx, py + dy * flat, r, r * (pour ? .7 : 1), 0, a0, a1); };
+      const a = Math.random() * 7, d = Math.sqrt(Math.random()) * u * 10, s = u * (.08 + Math.pow(Math.random(), 4) * .7), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+      const round = (dx, dy, r, a0 = 0, a1 = 7) => { foamCtx.beginPath(); foamCtx.arc(px + dx, py + dy, r, a0, a1); };
       round(0, 0, s);
       foamCtx.fillStyle = '#ffffff8c';
       foamCtx.fill();
@@ -98,7 +94,6 @@ window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) =>
       foamCtx.fillStyle = '#fff';
       foamCtx.fill();
     }
-    foamCtx.restore();
   };
   const mist = (t, W, H, u, nx, ny) => {   // the jet: a cone from the nozzle, three times
     const squeeze = Math.floor(t / 480), puff = t % 480;
@@ -111,42 +106,31 @@ window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) =>
     }
     view.globalAlpha = 1;
   };
-  const flow = (t, W, H, u, nx, ny) => {   // the pour: a white ribbon, thinner as it falls
-    const down = Math.min(1, (t - 420) / 200), dry = Math.max(0, (t - 1750) / 250);
-    if (down <= 0 || dry >= 1) return;
-    const ex = nx - W * .035, ey = Math.max(ny + H * .12, H * (top + (1 - top) * .66)), sway = Math.sin(t / 70) * u * .25;
-    const on = f => [nx + (ex - nx) * Math.sqrt(f) + sway * f, ny + (ey - ny) * f];
-    view.lineCap = 'round';
-    for (let i = 0; i < 24; i++) {
-      const f = i / 24, g = (i + 1.2) / 24;
-      if (g > down * 1.05 || f < dry) continue;
-      [['#aebcb6', 3], ['#fff', 2.4]].forEach(([color, w]) => {
-        view.strokeStyle = color;
-        view.lineWidth = u * w * (1 - f * .45);
-        view.beginPath();
-        view.moveTo(...on(f));
-        view.lineTo(...on(g));
-        view.stroke();
-      });
-    }
-    if (down === 1) for (let i = 0; i < 12; i++) {   // splashes where it lands
-      const a = Math.random() * 7, d = u * (1 + Math.random() * 4);
-      view.beginPath();
-      view.arc(ex + Math.cos(a) * d, ey + Math.sin(a) * d * flat - Math.random() * u * 2, u * (.15 + Math.random() * .4), 0, 7);
-      view.fillStyle = '#ffffffe6';
-      view.fill();
-    }
+  // The mop comes down into the bucket, dunks twice, then lifts over to where it starts
+  const dunk = t => {
+    if (t < 0) return;
+    board.classList.add('dip');
+    const b = board.getBoundingClientRect(), p = pail.getBoundingClientRect(), k = Math.min(1, t / (LAST - DIP));
+    const px = p.left - b.left + p.width / 2, rim = p.top - b.top + p.height * .1, up = rim - b.height * .3, [sx, sy] = start();
+    const ease = v => v * v * (3 - 2 * v);
+    let x = px, y;
+    if (k < .25) y = -b.height * .2 + (rim + b.height * .2) * ease(k / .25);
+    else if (k < .6) y = rim + Math.abs(Math.sin((k - .25) / .35 * Math.PI * 2)) * p.height * .13;
+    else if (k < .76) y = rim + (up - rim) * ease((k - .6) / .16);
+    else { const f = ease((k - .76) / .24); x = px + (sx - px) * f; y = up + (sy - up) * f; }
+    mop.style.translate = `${x}px ${y}px`;
   };
   const work = (now, W, H) => {
-    const t = now - began, dt = Math.min(64, now - before), u = Math.max(W, H) / 100, [nx, ny] = nozzle();
+    const t = now - began;
+    if (pour) { dunk(t - DIP); if (t > LAST) ready(); return; }
+    const dt = Math.min(64, now - before), u = Math.max(W, H) / 100, [nx, ny] = nozzle();
     before = now;
     haze = 1 - .45 * Math.min(1, t / LAST);
-    (pour ? flow : mist)(t, W, H, u, nx, ny);
+    mist(t, W, H, u, nx, ny);
     drops.forEach(d => {
       const age = t - d.at - 170;
       if (age < -170) return;
       if (age < 0) {   // still in the air
-        if (pour) return;
         const fly = 1 + age / 170;
         view.globalAlpha = .85 - fly * .4;
         put(view, nx + (d.x - nx) * fly, ny + (d.y - ny) * fly, u * (.6 + fly * 2.4));
@@ -180,12 +164,15 @@ window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) =>
   };
   const ready = () => {
     phase('wet');
-    say.textContent = 'Now wipe it clean.';
+    say.textContent = pour ? 'Now mop the floor.' : 'Now wipe it clean.';
+    board.classList.remove('dip');
     if (!stream) draw(0);
+    done();
   };
   const spray = () => {
     if (!is('dirty')) return;
-    aim();
+    if (pour && calm) return ready();
+    if (!pour) aim();
     if (calm) {   // the same result without the show
       const u = Math.max(canvas.width, canvas.height) / 100;
       drops.forEach(d => { melt(d.x, d.y, u * 16, .75); suds(d.x, d.y, u); });
@@ -199,7 +186,7 @@ window.frogWipe = ({ board, canvas, layer, img, kind, grime, calm, repaint }) =>
   };
   bottle.addEventListener('click', spray);
 
-  // The camera needs every frame; the floor only moves while the liquid does
+  // The camera needs every frame; the floor only while the mop is being dipped
   const loop = now => {
     if (!(stream ? /dirty|spraying|wet/ : /spraying/).test(board.dataset.phase)) return;
     raf = requestAnimationFrame(loop);
