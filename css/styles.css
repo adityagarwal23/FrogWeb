@@ -193,8 +193,9 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .ask{display:flex;align-items:center;gap:28px;padding:10px 10px 10px 24px;text-align:left;border-radius:14px;background:#fff;box-shadow:var(--lift)}
 .ask p{font-size:18px;line-height:24px;font-weight:600;white-space:nowrap}
 .ask small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--muted)}
-/* A little over a screen of scrolling goes by while it holds still */
-.story.live{height:210vh;height:210svh}
+/* Just under half a screen of scrolling goes by while it holds still, until it has been seen */
+.story.live{height:145vh;height:145svh}
+.story.live.free{height:auto}
 .live .stick{position:sticky;top:0;height:100vh;height:100svh;justify-content:space-between;overflow:hidden;padding:112px 16px 16px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .live .scenes img{opacity:0}
 .live .scenes img:first-child{opacity:1}

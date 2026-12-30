@@ -218,7 +218,7 @@
         if (t === 1) move = null;
         draw();
         if (!move && at !== N - 1) left = true;
-        if (!move && left && !done && at === N - 1) rest(true);
+        if (!move && left && !done && at === N - 1) { rest(true); settle(); }
       } else if (!done && !drag && !paused() && !busy()) {
         read += dt;
         dots[turn(shown)].style.setProperty('--p', clamp(read / READ));
@@ -232,13 +232,29 @@
       near = en.intersectionRatio >= .5;
       if (near) wake();
     }, { threshold: [.25, .5] }).observe(stage);
-    // The section holds still for a short scroll, so nobody flies past it. Those who keep scrolling still see every product:
-    // each stretch brings up the next one, unless it is already there
+    // The section holds still for a short scroll, so nobody flies past it. Scrolling on brings up the first product, if it is not there yet.
+    // Once the round is over, or someone has gone past, the hold is taken away for good and the page scrolls as usual.
+    // That waits until the page is at rest, and puts the scroll back by the same amount, so nothing moves on screen
+    let seen = false, touching = false, still;
+    const release = () => {
+      clearTimeout(still);
+      if (story.classList.contains('free') || !(done || seen)) return;
+      if (touching) return;
+      const r = story.getBoundingClientRect(), used = Math.min(r.height - stage.offsetHeight, Math.max(0, -r.top)), root = document.documentElement;
+      root.style.overflowAnchor = 'none';
+      story.classList.add('free');
+      if (used) scrollBy({ top: -used, behavior: 'instant' });
+      setTimeout(() => { root.style.overflowAnchor = ''; }, 100);
+    };
+    const settle = () => { clearTimeout(still); still = setTimeout(release, 180); };
+    addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(type => addEventListener(type, e => { touching = e.touches.length > 0; settle(); }, { passive: true }));
     addEventListener('scroll', () => {
-      if (done || drag || paused()) return;
-      const r = story.getBoundingClientRect(), along = -r.top / (r.height - innerHeight), due = along > 1 ? 0 : [.15, .45, .75].filter(mark => along >= mark).length;
-      const next = move ? Math.round(move.to) : at, there = turn(next) || (left ? N : 0);
-      if (due > there) { go(at + due - turn(at), 800); wake(); }
+      if (story.classList.contains('free')) return;
+      settle();
+      const r = story.getBoundingClientRect(), along = -r.top / (r.height - innerHeight);
+      if (along >= 1) seen = true;
+      if (along > .4 && along < 1 && !move && !left && !done && !drag && !paused() && at === N - 1) { go(at + 1, 800); wake(); }
     }, { passive: true });
     dots.forEach((d, n) => d.addEventListener('click', () => { const by = n - turn(at); if (by) { go(at + by, MOVE + 250 * Math.max(0, Math.abs(by) - 1)); wake(); } }));
 
