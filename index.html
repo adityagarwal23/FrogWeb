@@ -31,7 +31,7 @@
 <link rel="preload" as="font" type="font/woff2" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/Phosphor.woff2" crossorigin>
 <link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
 <link rel="preload" as="image" href="assets/scenes/curtain.webp">
-<link rel="stylesheet" href="css/styles.css?v=60">
+<link rel="stylesheet" href="css/styles.css?v=64">
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Frog","url":"https://adityagarwal23.github.io/FrogWeb/","logo":"https://adityagarwal23.github.io/FrogWeb/assets/icon-512.png","description":"Naphthalene balls, white phenol and glass cleaner for homes and shops.","address":{"@type":"PostalAddress","addressLocality":"Ghaziabad","addressCountry":"IN"}}</script>
 </head>
@@ -175,13 +175,14 @@
 <section class="section wrap shops" id="shops" aria-labelledby="shopsTitle">
   <div class="shops-copy reveal">
     <h2 class="heading-2" id="shopsTitle">Stock Frog in <br>your shop</h2>
-    <p class="lead-2">Three everyday products from one brand. <span class="live-only">Tap the shelves to fill them, then call</span><span class="still-only">Call</span> us about wholesale pricing and availability.</p>
+    <p class="lead-2">Three everyday products from one brand. <span class="live-only">Tap the shelves to add more, then call</span><span class="still-only">Call</span> us about wholesale pricing and availability.</p>
   </div>
   <div class="shop" role="group" aria-label="Your shop shelves">
     <div class="hood" aria-hidden="true"></div>
     <div class="bay">
-      <div class="shelf"><button type="button" class="slot" data-item="box" aria-label="Add a box of naphthalene balls"><span class="pile"><img class="ghost" src="assets/photos/box-s.webp" alt="" width="507" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Naphthalene balls <b class="tag-n"></b></span></button><button type="button" class="slot" data-item="pouch" aria-label="Add a pouch of naphthalene balls"><span class="pile"><img class="ghost" src="assets/photos/pouch-s.webp" alt="" width="485" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Naphthalene balls <b class="tag-n"></b></span></button></div>
-      <div class="shelf tall"><button type="button" class="slot" data-item="phenol" aria-label="Add a bottle of white phenol"><span class="pile"><img class="ghost" src="assets/photos/phenyl-one-s.webp" alt="" width="222" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Phenol <b class="tag-n"></b></span></button><button type="button" class="slot" data-item="can" aria-label="Add a can of glass cleaner"><span class="pile"><img class="ghost" src="assets/photos/glass-can-s.webp" alt="" width="371" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Glass cleaner <b class="tag-n"></b></span></button><button type="button" class="slot" data-item="spray" aria-label="Add a spray bottle of glass cleaner"><span class="pile"><img class="ghost" src="assets/photos/glass-spray-s.webp" alt="" width="230" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Glass cleaner <b class="tag-n"></b></span></button></div>
+      <div class="shelf"><button type="button" class="slot" data-item="box" aria-label="Add a box of naphthalene balls"><span class="pile"><img class="ghost" src="assets/photos/box-s.webp" alt="" width="507" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true"><span>Naphthalene balls</span><i class="dash">-</i><span>Box <b class="tag-n"></b></span></span></button><button type="button" class="slot" data-item="pouch" aria-label="Add a pouch of naphthalene balls"><span class="pile"><img class="ghost" src="assets/photos/pouch-s.webp" alt="" width="485" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true"><span>Naphthalene balls</span><i class="dash">-</i><span>Pouch <b class="tag-n"></b></span></span></button></div>
+      <div class="shelf tall"><button type="button" class="slot" data-item="phenol" aria-label="Add a bottle of white phenol"><span class="pile"><img class="ghost" src="assets/photos/phenyl-one-s.webp" alt="" width="222" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true">Phenol <b class="tag-n"></b></span></button><button type="button" class="slot" data-item="can" aria-label="Add a can of glass cleaner"><span class="pile"><img class="ghost" src="assets/photos/glass-can-s.webp" alt="" width="371" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true"><span>Glass cleaner</span><i class="dash">-</i><span>Can <b class="tag-n"></b></span></span></button><button type="button" class="slot" data-item="spray" aria-label="Add a spray bottle of glass cleaner"><span class="pile"><img class="ghost" src="assets/photos/glass-spray-s.webp" alt="" width="230" height="640" loading="lazy" draggable="false"></span><i class="ph ph-plus" aria-hidden="true"></i><span class="rail-tag" aria-hidden="true"><span>Glass cleaner</span><i class="dash">-</i><span>Spray <b class="tag-n"></b></span></span></button></div>
+      <p class="nudge" aria-hidden="true"><i class="ph ph-hand-tap"></i><span>Tap <b class="plus"></b> to</span>add more</p>
       <div class="shutter" aria-hidden="true"><img src="assets/logo.svg" alt="" width="88" height="33"></div>
     </div>
   </div>
@@ -222,18 +223,16 @@
   </ol>
 </section>
 
-<section class="section wrap" id="contact" aria-labelledby="contactTitle">
+<section class="section wrap" id="contact" aria-label="Call Frog to place your order">
   <div class="final">
-    <h2 class="heading-2" id="contactTitle">Put Frog on<br>your shelf</h2>
-    <p class="lead-2">For your home or your shop, call us directly.</p>
-    <a class="btn call big" href="tel:+919810776776"><i class="ph ph-phone" aria-hidden="true"></i><span>Call Frog<small>+91 98107 76776</small></span></a>
+    <a class="btn call big" href="tel:+919810776776"><i class="ph ph-phone" aria-hidden="true"></i><span>Call Frog to place your order<small>+91 98107 76776</small></span></a>
   </div>
 </section>
 </main>
 
 <a class="float" href="tel:+919810776776" aria-label="Call Frog"><i class="ph ph-phone" aria-hidden="true"></i><span aria-hidden="true"><b>Call +91 98107 76776</b></span></a>
 <script src="js/wipe.js?v=9"></script>
-<script src="js/shelf.js?v=1"></script>
+<script src="js/shelf.js?v=3"></script>
 <script src="js/main.js?v=42"></script>
 </body>
 </html>
