@@ -11,8 +11,8 @@ Website for Frog naphthalene balls, white phenol and glass cleaner, for homes an
 - **Stock your shelf.** A shop shutter rolls up and one of each product drops onto the shelves. Tap a pack to add more, and the site writes the list to read out on the call. Amounts can also be typed. The list is saved in the visitor's own browser.
 - **Mirror test.** Turns the visitor's camera into a grimy mirror. Spray it with Frog glass cleaner, wipe it clean by hand, then save or share a picture. Nothing leaves the device unless they share it.
 - **Floor test.** Frog white phenol pours into a bucket, then the mop dips and cleans a muddy floor. Grab the mop to take over.
-- **Woolens comparison.** Moths flutter over holey woolens, then the picture crosses to the ones stored with Frog naphthalene balls. Drag it back and forth to compare.
-- **Product slideshow.** The range lines up, then each product takes the stage in turn. Swipe it, pick a slide, pause it, or play it again.
+- **Woolens comparison.** Moths swoop in over holey woolens, then the picture crosses to the ones stored with Frog naphthalene balls: the moths clear off and the Frog box drops onto the shelf. Drag it back and forth to compare.
+- **Product slideshow.** The packs drop into line, then each product takes the stage in turn, starting with the balls bursting out of their box. It holds still for a short scroll, so people who keep going still see every product. Swipe it, pick a slide, pause it, or play it again.
 - **Order in three steps.** A progress bar fills as each step appears.
 - **Call buttons.** Every green button rings Frog directly, and one stays in reach while scrolling.
 

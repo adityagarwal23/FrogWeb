@@ -193,8 +193,8 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .ask{display:flex;align-items:center;gap:28px;padding:10px 10px 10px 24px;text-align:left;border-radius:14px;background:#fff;box-shadow:var(--lift)}
 .ask p{font-size:18px;line-height:24px;font-weight:600;white-space:nowrap}
 .ask small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--muted)}
-/* Three quarters of a screen of scrolling goes by while it holds still */
-.story.live{height:175vh;height:175svh}
+/* A little over a screen of scrolling goes by while it holds still */
+.story.live{height:210vh;height:210svh}
 .live .stick{position:sticky;top:0;height:100vh;height:100svh;justify-content:space-between;overflow:hidden;padding:112px 16px 16px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .live .scenes img{opacity:0}
 .live .scenes img:first-child{opacity:1}
@@ -209,25 +209,25 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .live .actor.pair{max-width:100%}
 .live .actor:nth-child(n+2){transform:translateX(200vw)}
 .live .drop{display:block;position:absolute;left:50%;top:100%;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#e9e6ef 48%,#938ba3);box-shadow:0 8px 12px #1d1d1f40}
-/* As people arrive the packs land in line, one after another */
+/* As people arrive the packs drop into line, one after another */
 .live:not(.met) .actor{opacity:0}
-.met .actor{animation:line-up .7s var(--ease) backwards}
-.met .actor:nth-child(2){animation-delay:.18s}.met .actor:nth-child(3){animation-delay:.36s}
-@keyframes line-up{from{opacity:0;translate:0 -56px}}
+.met .actor{animation:line-up .62s backwards}
+.met .actor:nth-child(2){animation-delay:.13s}.met .actor:nth-child(3){animation-delay:.26s}
+@keyframes line-up{0%{opacity:0;translate:0 -44vh;rotate:-7deg;animation-timing-function:cubic-bezier(.5,0,.9,.6)}25%{opacity:1}56%{translate:0 0;rotate:0deg;scale:1}72%{scale:1 .94}100%{scale:1}}
 .live .asks{display:grid;position:relative;z-index:2}
 .live .ask{grid-area:1/1;justify-self:center;display:flex;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .15s var(--leave),transform .2s var(--leave),visibility .2s}
 .live .ask.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s .15s var(--ease),transform .6s .15s var(--ease),visibility 0s .15s}
 
 /* One bar for each slide. The current one fills while it is being read */
 .reel{display:none}
-.live .reel{position:relative;z-index:2;display:flex;align-items:center;gap:4px;margin-top:-12px}
+.live .reel{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;width:min(100%,480px);margin-top:-8px}
 .reel .motion{position:static;border:0;background:none;font-size:18px}
 .again{display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:600 15px/20px Poppins,sans-serif;box-shadow:var(--lift)}
 .again i{font-size:18px}
-.done .again{display:flex;margin-right:8px;animation:fade .4s var(--ease)}
+.done .again{display:flex;flex:none;margin-right:6px;animation:fade .4s var(--ease)}
 .done .reel .motion{display:none}
-.dot{width:36px;height:44px;padding:20px 0;border:0;background:none}
-.dot i{display:block;height:4px;border-radius:2px;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat #1d1d1f33}
+.dot{flex:0 1 56px;min-width:0;height:44px;padding:0;border:0;background:none}
+.dot i{display:block;height:5px;border-radius:3px;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat #1d1d1f33}
 .dot[aria-current=true]~.dot i{background-size:0}
 @media(hover:hover){.dot:hover i{background-color:#1d1d1f66}}
 
@@ -349,7 +349,7 @@ html:not(.js) .pane[data-kind=mirror],html:not(.js) .cloth,html:not(.js) .pail,h
 .section.balls>p{margin-bottom:24px;text-wrap:balance}
 .balls .bottle{height:184px}
 .versus{container-type:inline-size;position:relative;overflow:hidden;min-height:clamp(320px,calc(100vh - 344px),520px);min-height:clamp(320px,calc(100svh - 344px),520px);border-radius:16px;background:#eee7e4;box-shadow:var(--lift);cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.versus img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:49% 50%;pointer-events:none}
+.versus img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .versus .before{clip-path:inset(0 calc((100 - var(--at))*1%) 0 0)}
 .tag{position:absolute;left:12px;top:12px;padding:8px 14px;border-radius:8px;background:#1d1d1fd9;color:#fff;font-weight:600;font-size:15px;line-height:22px;transition:opacity .3s var(--ease)}
 .tag.with{left:auto;right:12px;background:var(--tone)}
@@ -364,6 +364,26 @@ html:not(.js) .pane[data-kind=mirror],html:not(.js) .cloth,html:not(.js) .pail,h
 /* Clothes moths over the woolens, until the Frog side reaches them */
 .moth{--go:0;position:absolute;width:calc(clamp(30px,5cqw,52px)*var(--s));translate:calc(-50% - 130%*var(--go)) calc(-50% - 230%*var(--go));scale:calc(1 - .3*var(--go));opacity:calc((1 - var(--go))*1.6);pointer-events:none;transition:translate .12s linear,scale .12s linear,opacity .12s linear}
 .moth.gone{visibility:hidden}
+/* They swoop in from above, one after another */
+.moth{transform:translate(calc((var(--n) - 3)*50px),-420px)}
+.arrive .moth{transform:none;transition:transform .75s calc(var(--n)*50ms) var(--ease),translate .12s linear,scale .12s linear,opacity .12s linear}
+/* The Frog box drops into place */
+.landing{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.landing .fall,.landing .ball{opacity:0}
+.fall{transform-box:fill-box;transform-origin:50% 100%}
+.thud{fill:none;stroke:#fff;stroke-width:5;opacity:0;transform-box:fill-box;transform-origin:center}
+.landed .landing .fall{opacity:1;animation:box-fall .8s}
+.landed .landing .ball{opacity:1;animation:ball-roll .7s calc(.4s + var(--n)*90ms) var(--ease) backwards}
+.landed .thud{animation:thud .7s .4s ease-out}
+.landed .spot{opacity:0;transition:opacity .15s 1.3s}
+@keyframes box-fall{0%{transform:translateY(-560px) rotate(-9deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}50%{transform:none}62%{transform:scale(1.05,.92)}80%{transform:translateY(-12px)}100%{transform:none}}
+@keyframes ball-roll{from{opacity:0;transform:translateX(-90px)}30%{opacity:1}}
+@keyframes thud{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:scale(1.5)}}
+/* A band of light follows the slider while it crosses by itself */
+.divide::before{content:"";position:absolute;inset:0 auto 0 4px;width:22cqw;background:linear-gradient(90deg,#ffffff8c,#fff0);opacity:0;transition:opacity .4s}
+.auto .divide::before{opacity:1}
+.landed .tag.with{animation:tag-pop .5s .4s var(--ease)}
+@keyframes tag-pop{40%{scale:1.14}}
 .moth svg{display:block;overflow:visible;filter:drop-shadow(0 10px 5px #1d1d1f33);animation:flit calc(4.4s + var(--n)*.5s) calc(var(--n)*-1.3s) ease-in-out infinite}
 .wing{fill:#c79f5c;stroke:#7d5c2b;stroke-width:1;transform-origin:24px 18px;animation:flap .17s calc(var(--n)*-.05s) ease-in-out infinite alternate}
 .body{fill:#6b4c22;stroke:#6b4c22;stroke-width:1.2;stroke-linecap:round}
@@ -536,6 +556,7 @@ html:not(.js) .shutter,html:not(.js) .slot>i,html:not(.js) .slip,html:not(.js) .
  .nudge{padding:6px 7px;font-size:12px;line-height:16px}
  .plus{width:15px;height:15px;vertical-align:-3px}
  .final .btn{padding-inline:20px}
+ .again{padding:0 11px;font-size:14px}
  .pile>span:last-of-type::after{right:-6px;width:24px;height:24px}
  .slip{padding:12px 16px 22px}
  .slip li{gap:8px;font-size:14px;line-height:20px}
@@ -568,7 +589,7 @@ html:not(.js) .shutter,html:not(.js) .slot>i,html:not(.js) .slip,html:not(.js) .
 /* Short screens (a phone on its side, a small laptop): tighten up, so the packs and the wipe button stay on screen */
 @media(max-height:720px){
  .live .stick{gap:12px;padding:88px 16px 4px}
- .live .reel{margin-top:-8px}
+ .live .reel{margin-top:-6px}
  .story.live h2{font-size:min(clamp(40px,7vw,80px),max(32px,9vh))}
 }
 @media(max-height:720px) and (min-width:560px){

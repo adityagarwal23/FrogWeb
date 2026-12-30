@@ -155,7 +155,7 @@
         const k = Math.min(.7, (W - 16) / a, (W - 24) / (b + c), (cast.clientHeight * .5 - 14) / h), up = h * k / 2 + 6, rise = cast.clientHeight * .1, total = (b + c) * k + 8;
         line = [[0, k, -2, -up - rise], [(b * k - total) / 2, k, 0, up - rise], [(total - c * k) / 2, k, 0, up - rise]];
       } else {
-        const sum = a + b + c, k = Math.min(.78, (W - 32) / sum);
+        const sum = a + b + c, k = Math.min(.92, (W - 32) / sum);
         const gap = Math.max(8, Math.min(64, (W - 16 - sum * k) / 2)), half = (sum * k + gap * 2) / 2;
         line = [[a * k / 2 - half, k, -2, 0], [(a + b / 2) * k + gap - half, k, 0, 0], [half - c * k / 2, k, 2, 0]];
       }
@@ -168,27 +168,27 @@
     };
     const draw = () => {
       at = wrap(at);
-      const i = Math.floor(at), t = at % 1, from = poses(), to = from[(i + 1) % N];
+      const i = Math.floor(at), t = at % 1, last = i === N - 1, from = poses(), to = from[(i + 1) % N];
       actors.forEach((actor, n) => {
-        const [x, k, r, lift] = from[i][n].map((v, m) => mix(v, to[n][m], t));
+        let [x, k, r, lift] = from[i][n].map((v, m) => mix(v, to[n][m], t));
+        if (last && !n) k *= 1 + .14 * Math.sin(t * Math.PI);   // out of the line-up, the box steps up close before it settles
         const arc = from[i][n][0] === to[n][0] ? 0 : Math.sin(t * Math.PI) * cast.clientHeight * .12;   // packs travel on a curve
         const y = lift - arc - actors[0].offsetHeight * (1 - k) * .5;   // keep small packs centred
         actor.style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
       });
       // Each backdrop melts into the next while the camera eases back. The last one melts away to show the first again
-      const last = i === N - 1;
       scenes.forEach((img, n) => {
         if (n) img.style.opacity = last ? (n === i ? 1 - t : 0) : clamp(at - n + 1);
         const d = Math.max(-1, Math.min(1, last && !n ? t - 1 : at - n));
         // Closer in on the window, and a little higher on narrow screens, so its sill meets the packs
         img.style.transform = `${n === 2 && innerWidth < 861 ? 'translateY(-5%) ' : ''}scale(${(n === 2 ? 1.3 : 1.07) - .03 * d})`;
       });
-      // The balls scatter as the first slide leaves, and gather as it comes back
-      const gone = i === 0 ? t : last ? 1 - t : 1, W = cast.clientWidth, H = cast.clientHeight;
+      // The balls burst out of the box as it steps up, and scatter as it leaves
+      const gone = i ? 1 : t, out = clamp((t - .3) / .7), W = cast.clientWidth, H = cast.clientHeight;
       drops.forEach((d, n) => {
-        const ang = n / drops.length * Math.PI * 2 + .4, far = .45 + gone * .4;
-        d.style.transform = `translate(${Math.cos(ang) * W * far}px, ${Math.sin(ang) * H * (far + .08) - H * .4}px) rotate(${gone * 160}deg)`;
-        d.style.opacity = Math.min(1, (1 - gone) * 2);
+        const ang = n / drops.length * Math.PI * 2 + .4, far = last ? .45 * out + .2 * Math.sin(out * Math.PI) : .45 + gone * .4;
+        d.style.transform = `translate(${Math.cos(ang) * W * far}px, ${Math.sin(ang) * H * (far + .08) - H * .4}px) rotate(${last ? (out - 1) * 200 : gone * 160}deg)`;
+        d.style.opacity = last ? clamp(out * 5) : Math.min(1, (1 - gone) * 2);
       });
       const scene = Math.round(at) % N;
       if (scene !== shown) {
@@ -227,22 +227,18 @@
       if ((near && !done) || move) requestAnimationFrame(loop); else looping = false;
     };
     const wake = () => { if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(loop); } };
-    let met = false;
     new IntersectionObserver(([en]) => {
-      near = en.isIntersecting;
-      if (!near) return;
-      if (!met) { met = true; read = -900; story.classList.add('met'); }   // the packs land in line first
-      wake();
-    }, { threshold: .5 }).observe(stage);
-    // The section holds still for a short scroll, so nobody flies past it. Scrolling on turns the slide once, to show it noticed
-    let turned = false;
+      if (en.intersectionRatio >= .25) story.classList.add('met');   // the packs land while people are still on their way here
+      near = en.intersectionRatio >= .5;
+      if (near) wake();
+    }, { threshold: [.25, .5] }).observe(stage);
+    // The section holds still for a short scroll, so nobody flies past it. Those who keep scrolling still see every product:
+    // each stretch brings up the next one, unless it is already there
     addEventListener('scroll', () => {
-      const r = story.getBoundingClientRect(), along = -r.top / (r.height - innerHeight);
-      if (along < .1) turned = false;
-      if (along > .35 && along < 1 && !turned) {
-        turned = true;
-        if (!move && !drag && !done && !paused()) go(at + 1);
-      }
+      if (done || drag || paused()) return;
+      const r = story.getBoundingClientRect(), along = -r.top / (r.height - innerHeight), due = along > 1 ? 0 : [.15, .45, .75].filter(mark => along >= mark).length;
+      const next = move ? Math.round(move.to) : at, there = turn(next) || (left ? N : 0);
+      if (due > there) { go(at + due - turn(at), 800); wake(); }
     }, { passive: true });
     dots.forEach((d, n) => d.addEventListener('click', () => { const by = n - turn(at); if (by) { go(at + by, MOVE + 250 * Math.max(0, Math.abs(by) - 1)); wake(); } }));
 
@@ -554,6 +550,21 @@
     versus.querySelector('.before').after(moth);
     return { moth, x };
   });
+  // The Frog box drops onto the shelf as its spot is uncovered, and three balls roll out from behind it.
+  // All of it is cut from the two pictures, so once it has landed it matches the picture underneath exactly
+  const PIC = [1280, 610], BOX = 705;   // the picture's size, and the right edge of the box in it
+  if (!calm) {
+    const pic = (side, cut) => `<image href="assets/scenes/wool-${side}.webp" width="1280" height="610" clip-path="url(#${cut})"/>`;
+    const balls = [[727, 533.7, 11.6], [752.8, 536.3, 11.6], [738, 541.7, 12.4]];
+    versus.querySelector('.before').insertAdjacentHTML('beforebegin', `<svg class="landing" viewBox="0 0 1280 610" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter><mask id="cutSpot" maskUnits="userSpaceOnUse" x="520" y="320" width="280" height="270"><path d="M541 341h170v172h64v52H541z" fill="#fff" filter="url(#soft)"/></mask><clipPath id="cutKnit"><path d="M712 462h24v36h-24z"/></clipPath>
+      <clipPath id="cutBox"><path d="M554.700 349.700H700.700L704.900 356V545.500H550.300V356z"/></clipPath>
+      ${balls.map(([x, y, r], n) => `<clipPath id="cutBall${n}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>`).join('')}
+      <g class="spot"><g mask="url(#cutSpot)"><image href="assets/scenes/wool-without.webp" width="1280" height="610"/></g><g transform="translate(-24)">${pic('with', 'cutKnit')}</g></g>
+      ${balls.map((b, n) => `<g class="ball" style="--n:${n}">${pic('with', 'cutBall' + n)}</g>`).join('')}
+      <ellipse class="thud" cx="627.500" cy="546" rx="120" ry="16"/>
+      <g class="fall">${pic('with', 'cutBox')}</g></svg>`);
+  }
   const labels = () => {   // each label only while its own side has room for it
     const W = versus.clientWidth, x = W * range.value / 100, [a, b] = versus.querySelectorAll('.tag');
     a.style.opacity = +(x > a.offsetLeft + a.offsetWidth + 8);
@@ -565,6 +576,8 @@
       moth.style.setProperty('--go', go.toFixed(3));
       moth.classList.toggle('gone', go === 1);
     });
+    const edge = 50 + (BOX - PIC[0] / 2) * Math.max(W / PIC[0], versus.clientHeight / PIC[1]) / W * 100;
+    if (at < edge) versus.classList.add('landed'); else if (at > edge + 2) versus.classList.remove('landed');
   };
   new ResizeObserver(labels).observe(versus);
   // It opens on the moth-eaten side, then crosses to the Frog side by itself. A touch or a key takes over at once
@@ -573,14 +586,15 @@
   if (!calm) {
     slide(100);
     new IntersectionObserver(([en], me) => {
-      if (!en.isIntersecting) return;
+      if (en.isIntersecting) versus.classList.add('arrive');   // the moths fly in while people are still on their way
+      if (en.intersectionRatio < .4) return;
       me.disconnect();
       if (versus.classList.contains('touched') || document.documentElement.classList.contains('paused')) return;
       versus.classList.add('auto');
       let from;
       const step = now => {
         from = from || now;
-        const t = clamp((now - from - 1500) / 3000);
+        const t = clamp((now - from - 500) / 2300);
         slide(100 * (1 - t * t * (3 - 2 * t)));
         if (t < 1) { showing = requestAnimationFrame(step); return; }
         versus.classList.remove('auto');
@@ -588,7 +602,7 @@
         versus.querySelector('.divide span').textContent = 'Drag to compare';
       };
       showing = requestAnimationFrame(step);
-    }, { threshold: .6 }).observe(versus);
+    }, { threshold: [.1, .4] }).observe(versus);
   }
   const drag = e => { const r = versus.getBoundingClientRect(); mine(); slide((e.clientX - r.left) / r.width * 100); };
   versus.addEventListener('pointerdown', e => {
