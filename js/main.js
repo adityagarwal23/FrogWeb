@@ -94,13 +94,12 @@
   };
   if (matchMedia('(prefers-reduced-motion: no-preference)').matches) sway();
 
-  // Visitors can stop the curtain and the floating packs
-  const motion = $('.motion');
-  motion.addEventListener('click', () => {
+  // Visitors can stop the curtain, the floating packs and the slideshow. The button is in both places
+  const motions = $$('.motion');
+  motions.forEach(motion => motion.addEventListener('click', () => {
     const paused = document.documentElement.classList.toggle('paused');
-    motion.setAttribute('aria-pressed', paused);
-    motion.firstElementChild.className = paused ? 'ph ph-play' : 'ph ph-pause';
-  });
+    motions.forEach(m => { m.setAttribute('aria-pressed', paused); m.firstElementChild.className = paused ? 'ph ph-play' : 'ph ph-pause'; });
+  }));
 
   const toggle = $('.toggle'), menu = $('#menu');
   const setMenu = open => {
@@ -131,47 +130,22 @@
   }, { rootMargin: '-45% 0px -50% 0px' });
   $$('#products, #wipe, #shops, #about, #order').forEach(s => spy.observe(s));
 
-  // The scroll story eases towards wherever the scroll has got to
   const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
   const mix = (a, b, t) => a + (b - a) * t;
   const clamp = x => Math.min(1, Math.max(0, x));
-  const hold = (s, steps) => {   // [step, progress to the next], still while people read
-    const i = Math.min(steps - 1, Math.floor(s)), t = clamp((s - i - .3) / .5);
-    return [i, t * t * (3 - 2 * t)];
-  };
-  const follow = (section, steps, draw) => {
-    let now, running = false;
-    const goal = () => {
-      const r = section.getBoundingClientRect();
-      return clamp(-r.top / (r.height - innerHeight)) * steps;
-    };
-    const loop = () => {
-      const g = goal();
-      now += (g - now) * .14;
-      if (Math.abs(g - now) < .001) now = g;
-      draw(now);
-      if (now !== g) requestAnimationFrame(loop); else running = false;
-    };
-    addEventListener('scroll', () => { if (!running) { running = true; requestAnimationFrame(loop); } }, { passive: true });
-    addEventListener('resize', () => draw(now));
-    section.querySelectorAll('img').forEach(img => img.addEventListener('load', () => draw(now)));
-    now = goal();
-    draw(now);
-  };
-  // Each backdrop melts into the next while the camera eases back
-  const melt = (list, v, s) => list.forEach((img, n) => {
-    if (n) img.style.opacity = clamp(v - n + 1);
-    // Closer in on the window, and a little higher on narrow screens, so its sill meets the packs
-    img.style.transform = `${n === 2 && innerWidth < 861 ? 'translateY(-5%) ' : ''}scale(${(n === 2 ? 1.36 : 1.1) - .03 * s})`;
-  });
 
-  // Scroll story: each product takes the stage, then all three line up
+  // Product slideshow: all three line up, then each takes the stage in turn, and round again.
+  // `at` runs from 0 to 4: the whole part is the slide, the rest is how far along it is to the next.
+  // The line-up is slide 3 but comes first, so `turn` counts from it
   const story = $('.story');
   if (!calm) {
     story.classList.add('live');
     const lines = story.querySelectorAll('h2'), actors = story.querySelectorAll('.actor'), drops = story.querySelectorAll('.drop');
     const cast = story.querySelector('.cast'), asks = story.querySelectorAll('.ask'), scenes = [...story.querySelectorAll('.scenes img')];
-    let shown = -1;
+    const dots = story.querySelectorAll('.dot'), stage = story.querySelector('.stick');
+    const N = lines.length, READ = 1500, MOVE = 1100;
+    let shown = -1, at = N - 1;
+    const wrap = x => ((x % N) + N) % N, turn = x => wrap(x + 1);
     // Where each product stands in each of the four scenes: [x, scale, tilt, lift]
     const poses = () => {
       const W = cast.clientWidth, away = innerWidth, h = actors[0].offsetHeight;
@@ -186,34 +160,133 @@
         line = [[a * k / 2 - half, k, -2, 0], [(a + b / 2) * k + gap - half, k, 0, 0], [half - c * k / 2, k, 2, 0]];
       }
       return [
-        [[0, 1, -3, 0], [-away, .8, 0, 0], [-away, .8, 0, 0], line[0]],
-        [[away, .8, 12, 0], [0, 1, 2, 0], [-away, .8, 0, 0], line[1]],
-        [[away, .8, 0, 0], [away, .8, 12, 0], [0, 1, -2, 0], line[2]]
+        [[0, 1, -3, 0], [away, .8, 12, 0], [away, .8, 12, 0]],
+        [[-away, .8, 0, 0], [0, 1, 2, 0], [away, .8, 12, 0]],
+        [[-away, .8, 0, 0], [-away, .8, 0, 0], [0, 1, -2, 0]],
+        line
       ];
     };
-    follow(story, 3, s => {
-      const [i, t] = hold(s, 3);
-      poses().forEach((p, n) => {
-        const [x, k, r, lift] = p[i].map((v, m) => mix(v, p[i + 1][m], t));
-        const arc = p[i][0] === p[i + 1][0] ? 0 : Math.sin(t * Math.PI) * cast.clientHeight * .12;   // packs travel on a curve
+    const draw = () => {
+      at = wrap(at);
+      const i = Math.floor(at), t = at % 1, from = poses(), to = from[(i + 1) % N];
+      actors.forEach((actor, n) => {
+        const [x, k, r, lift] = from[i][n].map((v, m) => mix(v, to[n][m], t));
+        const arc = from[i][n][0] === to[n][0] ? 0 : Math.sin(t * Math.PI) * cast.clientHeight * .12;   // packs travel on a curve
         const y = lift - arc - actors[0].offsetHeight * (1 - k) * .5;   // keep small packs centred
-        actors[n].style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
+        actor.style.transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${k}) rotate(${r}deg)`;
       });
-      melt(scenes, i + t, s);
-      const burst = Math.max(0, 1 - s / .8), W = cast.clientWidth, H = cast.clientHeight;
+      // Each backdrop melts into the next while the camera eases back. The last one melts away to show the first again
+      const last = i === N - 1;
+      scenes.forEach((img, n) => {
+        if (n) img.style.opacity = last ? (n === i ? 1 - t : 0) : clamp(at - n + 1);
+        const d = Math.max(-1, Math.min(1, last && !n ? t - 1 : at - n));
+        // Closer in on the window, and a little higher on narrow screens, so its sill meets the packs
+        img.style.transform = `${n === 2 && innerWidth < 861 ? 'translateY(-5%) ' : ''}scale(${(n === 2 ? 1.3 : 1.07) - .03 * d})`;
+      });
+      // The balls scatter as the first slide leaves, and gather as it comes back
+      const gone = i === 0 ? t : last ? 1 - t : 1, W = cast.clientWidth, H = cast.clientHeight;
       drops.forEach((d, n) => {
-        const ang = n / drops.length * Math.PI * 2 + .4, far = .45 + (1 - burst) * .4;
-        d.style.transform = `translate(${Math.cos(ang) * W * far}px, ${Math.sin(ang) * H * (far + .08) - H * .4}px) rotate(${s * 200}deg)`;
-        d.style.opacity = s < .8 ? Math.min(1, burst * 2) : 0;
+        const ang = n / drops.length * Math.PI * 2 + .4, far = .45 + gone * .4;
+        d.style.transform = `translate(${Math.cos(ang) * W * far}px, ${Math.sin(ang) * H * (far + .08) - H * .4}px) rotate(${gone * 160}deg)`;
+        d.style.opacity = Math.min(1, (1 - gone) * 2);
       });
-      const scene = Math.round(t) + i;
+      const scene = Math.round(at) % N;
       if (scene !== shown) {
         shown = scene;
         story.dataset.scene = scene;
-        lines.forEach((l, n) => l.classList.toggle('on', n === scene));
+        lines.forEach((l, n) => { l.classList.toggle('on', n === scene); l.classList.toggle('was', turn(n) < turn(scene)); });
         asks.forEach((a, n) => { a.classList.toggle('on', n === scene); a.inert = n !== scene; });
+        dots.forEach((d, n) => { d.setAttribute('aria-current', n === turn(scene)); d.style.setProperty('--p', +(done && n === turn(scene))); });
       }
+    };
+
+    // It moves on by itself while it is on screen, unless paused, held, or someone is about to use its button
+    // Once round, it rests on the line-up until someone asks to see it again
+    let near = false, looping = false, last = 0, read = 0, left = false, done = false, move, drag;
+    const rest = on => { done = on; left = false; story.classList.toggle('done', on); dots.forEach((d, n) => d.style.setProperty('--p', +(on && !n))); };
+    const mouse = matchMedia('(hover: hover)').matches;
+    const paused = () => document.documentElement.classList.contains('paused');
+    const busy = () => story.querySelector(':focus-visible:not(.motion)') || (mouse && story.querySelector('.asks:hover'));
+    const go = (to, ms = MOVE) => { move = { from: at, to, ms, t: 0 }; read = 0; };
+    const loop = now => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      if (move) {
+        move.t = Math.min(1, move.t + dt / move.ms);
+        const t = move.t;
+        at = t === 1 ? Math.round(move.to) : mix(move.from, move.to, t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+        if (t === 1) move = null;
+        draw();
+        if (!move && at !== N - 1) left = true;
+        if (!move && left && !done && at === N - 1) rest(true);
+      } else if (!done && !drag && !paused() && !busy()) {
+        read += dt;
+        dots[turn(shown)].style.setProperty('--p', clamp(read / READ));
+        if (read >= READ) go(at + 1);
+      }
+      if ((near && !done) || move) requestAnimationFrame(loop); else looping = false;
+    };
+    const wake = () => { if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(loop); } };
+    let met = false;
+    new IntersectionObserver(([en]) => {
+      near = en.isIntersecting;
+      if (!near) return;
+      if (!met) { met = true; read = -900; story.classList.add('met'); }   // the packs land in line first
+      wake();
+    }, { threshold: .5 }).observe(stage);
+    // The section holds still for a short scroll, so nobody flies past it. Scrolling on turns the slide once, to show it noticed
+    let turned = false;
+    addEventListener('scroll', () => {
+      const r = story.getBoundingClientRect(), along = -r.top / (r.height - innerHeight);
+      if (along < .1) turned = false;
+      if (along > .35 && along < 1 && !turned) {
+        turned = true;
+        if (!move && !drag && !done && !paused()) go(at + 1);
+      }
+    }, { passive: true });
+    dots.forEach((d, n) => d.addEventListener('click', () => { const by = n - turn(at); if (by) { go(at + by, MOVE + 250 * Math.max(0, Math.abs(by) - 1)); wake(); } }));
+
+    story.querySelector('.again').addEventListener('click', () => {
+      if (paused()) motions[0].click();
+      rest(false);
+      go(turn(at) ? N - 1 : at + 1);   // from the line-up straight into the first product, from anywhere else back to the line-up
+      motions[motions.length - 1].focus({ preventScroll: true });
+      wake();
     });
+
+    // Or by hand: the slide follows the finger, sideways only, so the page still scrolls
+    stage.addEventListener('pointerdown', e => {
+      if (e.isPrimary && !e.button && !move && !e.target.closest('a, button')) drag = { x: e.clientX, at, id: e.pointerId };
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const by = drag.x - e.clientX;
+      if (!drag.on) {
+        if (Math.abs(by) < 8) return;
+        drag.on = true;
+        stage.setPointerCapture(e.pointerId);
+      }
+      drag.by = Math.max(-1, Math.min(1, by / Math.min(innerWidth, 700)));
+      at = drag.at + drag.by;
+      draw();
+    });
+    const drop = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { on, by, at: start } = drag;
+      drag = null;
+      if (!on) return;
+      const far = e.type === 'pointerup' && Math.abs(by) > .12 ? Math.sign(by) : 0;
+      at = start + by;
+      go(start + far, 500);
+      wake();
+    };
+    stage.addEventListener('pointerup', drop);
+    stage.addEventListener('pointercancel', drop);
+    stage.addEventListener('dragstart', e => e.preventDefault());
+
+    addEventListener('resize', draw);
+    story.querySelectorAll('img').forEach(img => img.addEventListener('load', draw));
+    draw();
   }
 
   // Wipe it clean: grime over a clean picture, loosened by Frog and rubbed away by hand
@@ -472,19 +545,57 @@
 
   // Woolens with and without: the divider follows the finger, or the arrow keys through the range
   const versus = $('.versus'), range = versus.querySelector('input');
-  const slide = at => { range.value = at; versus.style.setProperty('--at', range.value); labels(); };
+  const slide = at => { range.value = at; versus.style.setProperty('--at', Math.min(100, Math.max(0, at)).toFixed(2)); labels(); };
+  const moths = calm ? [] : [[9, 30, 1], [24, 14, .8], [37, 36, 1.15], [52, 18, .9], [64, 40, .75], [76, 22, 1.1], [90, 36, .9]].map(([x, y, s], n) => {
+    const moth = document.createElement('i');
+    moth.className = 'moth';
+    moth.style.cssText = `left:${x}%;top:${y}%;--s:${s};--n:${n}`;
+    moth.innerHTML = '<svg viewBox="0 0 48 36"><g class="wing"><path d="M24 15C18 3 6 1 3 6c-2 5 6 12 20 13z"/><path d="M23 19C13 19 8 26 11 30c4 4 11-1 13-9z"/></g><g class="wing other"><path d="M24 15C30 3 42 1 45 6c2 5-6 12-20 13z"/><path d="M25 19C35 19 40 26 37 30c-4 4-11-1-13-9z"/></g><path class="body" d="M24 11c2 0 3 3 2.600 8S25 29 24 29s-2.200-5-2.600-10S22 11 24 11zM23 12C22 8 20 6 17 5M25 12c1-4 3-6 6-7"/></svg>';
+    versus.querySelector('.before').after(moth);
+    return { moth, x };
+  });
   const labels = () => {   // each label only while its own side has room for it
     const W = versus.clientWidth, x = W * range.value / 100, [a, b] = versus.querySelectorAll('.tag');
     a.style.opacity = +(x > a.offsetLeft + a.offsetWidth + 8);
     b.style.opacity = +(x < b.offsetLeft - 8);
+    // Each moth takes off as the Frog side nears, and is gone as it arrives. Dragging back brings it in the same way
+    const at = +versus.style.getPropertyValue('--at');
+    moths.forEach(({ moth, x }) => {
+      const room = Math.min(16, 99 - x), go = clamp((x + room - at) / room);
+      moth.style.setProperty('--go', go.toFixed(3));
+      moth.classList.toggle('gone', go === 1);
+    });
   };
   new ResizeObserver(labels).observe(versus);
-  const drag = e => { const r = versus.getBoundingClientRect(); versus.classList.add('touched'); slide((e.clientX - r.left) / r.width * 100); };
+  // It opens on the moth-eaten side, then crosses to the Frog side by itself. A touch or a key takes over at once
+  let showing = 0;
+  const mine = () => { cancelAnimationFrame(showing); showing = 0; versus.classList.remove('auto'); versus.classList.add('touched'); };
+  if (!calm) {
+    slide(100);
+    new IntersectionObserver(([en], me) => {
+      if (!en.isIntersecting) return;
+      me.disconnect();
+      if (versus.classList.contains('touched') || document.documentElement.classList.contains('paused')) return;
+      versus.classList.add('auto');
+      let from;
+      const step = now => {
+        from = from || now;
+        const t = clamp((now - from - 1500) / 3000);
+        slide(100 * (1 - t * t * (3 - 2 * t)));
+        if (t < 1) { showing = requestAnimationFrame(step); return; }
+        versus.classList.remove('auto');
+        versus.classList.add('shown');
+        versus.querySelector('.divide span').textContent = 'Drag to compare';
+      };
+      showing = requestAnimationFrame(step);
+    }, { threshold: .6 }).observe(versus);
+  }
+  const drag = e => { const r = versus.getBoundingClientRect(); mine(); slide((e.clientX - r.left) / r.width * 100); };
   versus.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button) return;
     versus.setPointerCapture(e.pointerId);
     drag(e);
   });
   versus.addEventListener('pointermove', e => { if (versus.hasPointerCapture(e.pointerId)) drag(e); });
-  range.addEventListener('input', () => { versus.classList.add('touched'); slide(range.value); });
+  range.addEventListener('input', () => { mine(); slide(range.value); });
 })();

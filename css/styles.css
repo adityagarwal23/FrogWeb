@@ -97,7 +97,8 @@ h1 .y{color:var(--red);animation-delay:.06s}
 .b1{width:11%;left:0;top:14%}.b2{width:7%;right:0;top:30%}.b3{width:9%;left:45%;bottom:2%}.b4{width:5%;left:2%;top:34%}
 .b2 i{animation-delay:.4s,1.1s}.b3 i{animation-delay:.55s,1.9s}.b4 i{animation-delay:.7s,1.4s}
 .motion{position:absolute;z-index:6;left:16px;bottom:16px;display:grid;place-items:center;width:44px;height:44px;border:1px solid #0000001a;border-radius:10px;background:#ffffffd9;color:var(--ink);font-size:20px}
-.paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
+/* Only what runs on by itself: anything the visitor starts still plays */
+.paused .hero *,.paused .fact i,.paused .moth *{animation-play-state:paused!important}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
 @keyframes settle{from{opacity:0;transform:translateY(-24px) scale(.96)}}
 @keyframes fade{from{opacity:0}}
@@ -162,7 +163,7 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .grid .reveal:nth-child(2){transition-delay:.06s}.grid .reveal:nth-child(3){transition-delay:.12s}.grid .reveal:nth-child(4){transition-delay:.18s}
 .js .grid .reveal:not(.in){transform:translateY(24px) scale(.96)}
 
-/* Scroll story. Without motion it is one still panel with all four lines */
+/* Product slideshow. Without motion it is one still panel with all four lines */
 .story{text-align:center;scroll-margin-top:-96px}
 .story h2{font-size:clamp(40px,7vw,80px);line-height:1.04;font-weight:700;letter-spacing:-.035em}
 .story h2 span{color:var(--tone)}
@@ -192,23 +193,43 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .ask{display:flex;align-items:center;gap:28px;padding:10px 10px 10px 24px;text-align:left;border-radius:14px;background:#fff;box-shadow:var(--lift)}
 .ask p{font-size:18px;line-height:24px;font-weight:600;white-space:nowrap}
 .ask small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--muted)}
-.story.live{height:320vh}
-.live .stick{position:sticky;top:0;height:100vh;height:100svh;justify-content:space-between;overflow:hidden;padding:112px 16px 48px}
+/* Three quarters of a screen of scrolling goes by while it holds still */
+.story.live{height:175vh;height:175svh}
+.live .stick{position:sticky;top:0;height:100vh;height:100svh;justify-content:space-between;overflow:hidden;padding:112px 16px 16px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .live .scenes img{opacity:0}
 .live .scenes img:first-child{opacity:1}
 .live br{display:inline}
 .live .lines{display:grid}
 /* The old headline leaves before the next one arrives, so they never overlap */
-.story.live h2{grid-area:1/1;opacity:0;transform:translateY(24px);transition:opacity .15s var(--leave),transform .2s var(--leave)}
+.story.live h2{grid-area:1/1;opacity:0;transform:translateX(72px);transition:opacity .15s var(--leave),transform .2s var(--leave)}
+.story.live h2.was{transform:translateX(-72px)}
 .story.live h2.on{opacity:1;transform:none;transition:opacity .4s .15s var(--ease),transform .6s .15s var(--ease)}
 .live .cast{display:block;position:relative;flex:1;min-height:0;max-height:440px}
 .live .actor{z-index:1;position:absolute;left:50%;bottom:0;height:86%;max-width:none;transform:translateX(-50%);transform-origin:50% 100%}
 .live .actor.pair{max-width:100%}
 .live .actor:nth-child(n+2){transform:translateX(200vw)}
 .live .drop{display:block;position:absolute;left:50%;top:100%;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#e9e6ef 48%,#938ba3);box-shadow:0 8px 12px #1d1d1f40}
+/* As people arrive the packs land in line, one after another */
+.live:not(.met) .actor{opacity:0}
+.met .actor{animation:line-up .7s var(--ease) backwards}
+.met .actor:nth-child(2){animation-delay:.18s}.met .actor:nth-child(3){animation-delay:.36s}
+@keyframes line-up{from{opacity:0;translate:0 -56px}}
 .live .asks{display:grid;position:relative;z-index:2}
 .live .ask{grid-area:1/1;justify-self:center;display:flex;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .15s var(--leave),transform .2s var(--leave),visibility .2s}
 .live .ask.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s .15s var(--ease),transform .6s .15s var(--ease),visibility 0s .15s}
+
+/* One bar for each slide. The current one fills while it is being read */
+.reel{display:none}
+.live .reel{position:relative;z-index:2;display:flex;align-items:center;gap:4px;margin-top:-12px}
+.reel .motion{position:static;border:0;background:none;font-size:18px}
+.again{display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:600 15px/20px Poppins,sans-serif;box-shadow:var(--lift)}
+.again i{font-size:18px}
+.done .again{display:flex;margin-right:8px;animation:fade .4s var(--ease)}
+.done .reel .motion{display:none}
+.dot{width:36px;height:44px;padding:20px 0;border:0;background:none}
+.dot i{display:block;height:4px;border-radius:2px;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat #1d1d1f33}
+.dot[aria-current=true]~.dot i{background-size:0}
+@media(hover:hover){.dot:hover i{background-color:#1d1d1f66}}
 
 /* Wipe it clean: the visitor rubs the grime off by hand. Nothing here moves by itself */
 /* The whole test fits one screen, also when jumped to from the menu */
@@ -338,7 +359,16 @@ html:not(.js) .pane[data-kind=mirror],html:not(.js) .cloth,html:not(.js) .pail,h
 .versus:active .divide i{scale:1.08}
 .versus input:focus-visible~.divide i{outline:3px solid var(--tone);outline-offset:3px}
 .divide span{position:absolute;right:46px;top:50%;translate:0 -50%;padding:6px 14px;border-radius:8px;background:#1d1d1fd9;color:#fff;font-size:15px;font-weight:600;white-space:nowrap;transition:opacity .3s var(--ease)}
-.touched .divide span{opacity:0}
+.touched .divide span,.auto .divide span{opacity:0}
+.shown .divide span{right:auto;left:84px}
+/* Clothes moths over the woolens, until the Frog side reaches them */
+.moth{--go:0;position:absolute;width:calc(clamp(30px,5cqw,52px)*var(--s));translate:calc(-50% - 130%*var(--go)) calc(-50% - 230%*var(--go));scale:calc(1 - .3*var(--go));opacity:calc((1 - var(--go))*1.6);pointer-events:none;transition:translate .12s linear,scale .12s linear,opacity .12s linear}
+.moth.gone{visibility:hidden}
+.moth svg{display:block;overflow:visible;filter:drop-shadow(0 10px 5px #1d1d1f33);animation:flit calc(4.4s + var(--n)*.5s) calc(var(--n)*-1.3s) ease-in-out infinite}
+.wing{fill:#c79f5c;stroke:#7d5c2b;stroke-width:1;transform-origin:24px 18px;animation:flap .17s calc(var(--n)*-.05s) ease-in-out infinite alternate}
+.body{fill:#6b4c22;stroke:#6b4c22;stroke-width:1.2;stroke-linecap:round}
+@keyframes flap{from{transform:scaleX(1)}to{transform:scaleX(.45)}}
+@keyframes flit{0%,100%{transform:translate(0,0) rotate(-12deg)}25%{transform:translate(45%,-38%) rotate(16deg)}50%{transform:translate(8%,28%) rotate(-6deg)}75%{transform:translate(-42%,-16%) rotate(-24deg)}}
 html:not(.js) .stream,html:not(.js) .divide span,html:not(.js) .trigger{display:none}
 html:not(.js) .versus{--at:50!important}
 
@@ -537,14 +567,15 @@ html:not(.js) .shutter,html:not(.js) .slot>i,html:not(.js) .slip,html:not(.js) .
 }
 /* Short screens (a phone on its side, a small laptop): tighten up, so the packs and the wipe button stay on screen */
 @media(max-height:720px){
- .live .stick{gap:12px;padding:88px 16px 24px}
+ .live .stick{gap:12px;padding:88px 16px 4px}
+ .live .reel{margin-top:-8px}
  .story.live h2{font-size:min(clamp(40px,7vw,80px),max(32px,9vh))}
 }
 @media(max-height:720px) and (min-width:560px){
  .live br{display:none}
 }
 @media(max-height:500px){
- .live .stick{gap:8px;padding:80px 16px 12px}
+ .live .stick{gap:8px;padding:80px 16px 0}
  .story.live h2 small{margin-top:0;font-size:16px;line-height:24px}
 }
 @media(max-height:720px) and (min-width:861px){
