@@ -342,16 +342,68 @@ html:not(.js) .pane[data-kind=mirror],html:not(.js) .cloth,html:not(.js) .pail,h
 html:not(.js) .stream,html:not(.js) .divide span,html:not(.js) .trigger{display:none}
 html:not(.js) .versus{--at:50!important}
 
-/* For shopkeepers: the range faced up on two red shelves, as it would stand in the shop */
-.shops{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:56px}
-.shops-copy{display:flex;flex-direction:column;align-items:flex-start;gap:24px}
+/* For shopkeepers: a shop front whose shutter rolls up on empty shelves. Sizes follow the shop's own width (cqw) */
+.shops{display:grid;grid-template:"copy shop" auto "list shop" 1fr/minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:24px 56px}
+.shops-copy{grid-area:copy;display:grid;gap:24px}
+.shops-list{grid-area:list;display:grid;gap:20px}
 .shops h2{margin:0}
-.rack{display:grid;gap:28px;padding:36px 32px 40px;border-radius:20px;background:linear-gradient(170deg,#fdebef,#fff 70%);box-shadow:var(--lift)}
-.shelf{display:flex;align-items:flex-end;justify-content:center;gap:1.5%;padding:0 3%;border-bottom:10px solid var(--red);border-radius:0 0 4px 4px;box-shadow:0 22px 22px -18px #1d1d1f66}
-/* Shares keep the packs in proportion to one another */
-.shelf img{flex:.79 1 0;min-width:0;height:auto;filter:drop-shadow(0 4px 6px #1d1d1f33)}
-.shelf img:nth-child(n+3){flex-grow:.74}
-.shelf.tall img{flex-grow:.55}.shelf.tall img:first-child{flex-grow:.69}.shelf.tall img:nth-child(n+4){flex-grow:.31}
+.shop{grid-area:shop;container-type:inline-size;justify-self:center;width:100%;max-width:max(420px,calc((100vh - 130px)*1.05));border-radius:16px;box-shadow:var(--lift);user-select:none;-webkit-user-select:none}
+.hood{height:clamp(22px,6cqw,34px);border-radius:16px 16px 0 0;background:linear-gradient(#f4f5f8,#c3c7d0 45%,#9aa0ad)}
+.bay{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);padding:7cqw 0 5cqw;gap:6cqw;border:solid #c3c7d0;border-width:0 clamp(8px,2.2cqw,14px) clamp(8px,2.2cqw,14px);border-radius:0 0 16px 16px;background:linear-gradient(#e9dcd6,#fdf3ee 16%,#fff8f3)}
+.shelf{position:relative;display:flex;--h:25cqw;--rail:32px}
+.shelf.tall{--h:31cqw}
+/* The red rail runs under the packs and carries a tag for each */
+.shelf::after{content:'';position:absolute;inset:auto 0 0;height:var(--rail);background:linear-gradient(#cf1a24,var(--red) 30%,#980b13);box-shadow:0 14px 16px -8px #1d1d1f59}
+.slot{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:0 2cqw;border:0;background:none;color:var(--ink);font:600 14px/20px Poppins,sans-serif}
+.slot[data-item=phenol]{flex-grow:.78}.slot[data-item=can]{flex-grow:1.25}.slot[data-item=spray]{flex-grow:1.22}
+.pile{position:relative;display:flex;align-items:flex-end;justify-content:center;height:var(--h)}
+.pile img{width:auto;max-width:none;height:var(--h);filter:drop-shadow(0 3px 4px #1d1d1f40)}
+/* Packs stand side by side, then close up behind one another as the shelf fills */
+.pile>span{--w:calc(var(--h)*var(--ratio));flex:0 1 calc(var(--w) + .6cqw);min-width:0;transition:flex-basis .26s var(--ease),opacity .2s}
+.pile>span:last-of-type{flex-shrink:0}
+.slot[data-item=box]{--ratio:.792}.slot[data-item=pouch]{--ratio:.758}.slot[data-item=phenol]{--ratio:.347}.slot[data-item=can]{--ratio:.58}.slot[data-item=spray]{--ratio:.36}
+.pile>.out{flex-basis:0;opacity:0}
+.drop-in{animation:make-room .3s var(--wait) var(--ease) backwards}
+.drop-in img{transform-origin:50% 100%;animation:drop-in .52s var(--wait) backwards}
+@keyframes make-room{from{flex-basis:0}}
+@keyframes drop-in{0%{opacity:0;transform:translateY(-70%) rotate(-5deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}30%{opacity:1}58%{transform:none}74%{transform:scale(1.03,.965)}100%{transform:none}}
+.js .ghost{position:absolute;left:50%;bottom:0;translate:-50% 0;filter:brightness(0);opacity:.1;transition:opacity .3s var(--ease)}
+.js .stocked .ghost{opacity:0}
+.slot>i{position:absolute;left:50%;top:calc(var(--h)/2);translate:-50% -50%;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--red);font-size:18px;box-shadow:0 1px 2px #1d1d1f26,0 6px 14px -6px #1d1d1f59;transition:opacity .2s var(--ease),scale .3s var(--ease)}
+.stocked>i{opacity:0;scale:.6}
+.rail-tag{display:flex;align-items:center;justify-content:center;gap:4px;width:fit-content;min-height:calc(var(--rail) - 8px);margin:4px auto;padding:2px 10px;border-radius:4px;background:#fff;white-space:nowrap}
+.tag-n{color:var(--red);font-weight:700}
+.tag-n:empty{display:none}
+/* A narrow shop has no room beside the name, so the count goes under it */
+@container(max-width:540px){.shelf{--rail:46px}.rail-tag{flex-direction:column;gap:0;line-height:17px}}
+button.slot:active{transform:none}
+.slot:active .rail-tag{scale:.94}
+.slot:focus-visible{outline-offset:-3px}
+@media(hover:hover){.slot:hover .ghost{opacity:.18}.slot:hover>i{scale:1.12}.stocked:hover .ghost{opacity:0}.stocked:hover>i{scale:.6}}
+.shutter{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#d5d8df;border-bottom:18px solid #8a909d;transition:transform 1.7s cubic-bezier(.62,.02,.2,1) .25s,visibility 0s 1.95s}
+.shutter img{width:46%;height:auto;opacity:.94}
+/* Slats: laid over the logo too, so it looks painted on */
+.shutter::before{content:'';position:absolute;z-index:1;inset:0;background:repeating-linear-gradient(#ffffff80 0 2px,#ffffff1a 6px,#1d1d1f0f 13px,#1d1d1f47 16px 17px)}
+.shutter::after{content:'';position:absolute;bottom:-13px;left:50%;width:64px;height:8px;border-radius:4px;background:#e6e8ed;translate:-50% 0}
+.open .shutter{transform:translateY(-101%);visibility:hidden}
+html:not(.js) .shutter,html:not(.js) .slot>i,html:not(.js) .slip,html:not(.js) .live-only,.js .still-only{display:none}
+
+/* The list reads like the paper one a shopkeeper would write */
+.slip{padding:12px 24px 26px;border-radius:12px 12px 0 0;background:linear-gradient(#fff,#fff) top/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at 50% 100%,#fff 90deg,#0000 0) bottom left/14px 7px repeat-x;filter:drop-shadow(0 1px 1px #1d1d1f1a) drop-shadow(0 14px 20px #1d1d1f1f)}
+.slip-top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.clear{min-height:44px;margin-right:-12px;padding:0 12px;border:0;background:none;color:var(--muted);font:600 14px/20px Poppins,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.slip ul{list-style:none}
+.slip li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:6px 0;border-top:1px dashed #1d1d1f2e;font-weight:600}
+.slip li[hidden]{display:none}
+.slip li>img{width:36px;height:40px;object-fit:contain}
+.slip small{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--muted)}
+.count{display:flex;align-items:center}
+.count button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--red);font-size:18px}
+.count input{width:44px;height:36px;border:1px solid #1d1d1f33;border-radius:8px;background:#fff;color:var(--ink);font:600 16px/24px Poppins,sans-serif;text-align:center}
+.tip{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px dashed #1d1d1f2e}
+.tip i{font-size:20px;color:var(--red)}
+.empty .tip,.empty .clear,.slip:not(.empty) .none{display:none}
+@media(hover:hover){.count button:hover{background:#fdebef}.clear:hover{color:var(--ink)}}
 .safety{display:flex;align-items:flex-start;gap:8px;text-align:left}
 .safety i{flex:none;font-size:20px;color:var(--red)}
 
@@ -375,17 +427,15 @@ html:not(.js) .versus{--at:50!important}
 .fact span{font-size:18px;line-height:26px;font-weight:600;text-align:center;text-wrap:balance}
 .fact small{display:block;margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:var(--muted)}
 @media(max-width:860px){
- .shops{grid-template-columns:minmax(0,1fr);gap:40px;text-align:center}
- .shops-copy{align-items:center}
+ .shops{grid-template:"copy" "shop" "list"/minmax(0,1fr);gap:28px}
+ .shops-copy{gap:16px;justify-items:center;text-align:center}
+ .shop,.shops-list{width:100%;max-width:560px;margin-inline:auto}
  .pane .board{height:clamp(300px,calc(100vh - 440px),480px);height:clamp(300px,calc(100svh - 440px),480px)}
  .versus{width:100%;min-height:0;aspect-ratio:1.15;max-height:max(240px,calc(100vh - 110px));max-height:max(240px,calc(100svh - 110px))}
  .balls .buy{display:flex;text-align:center}
  .balls .buy .bottle{height:152px}
- .rack{gap:20px;padding:24px 16px 28px}
- .shelf{padding:0 2%;border-bottom-width:8px}
  .cloth{width:72px;height:72px;margin:-36px;font-size:34px}
  .hint{bottom:calc(50% + 48px)}
- .rack{width:100%;max-width:560px;margin-inline:auto}
  .pane{grid-template-columns:minmax(0,1fr);gap:12px}
  .section.wipe,.section.balls{padding-top:88px}
  .how,.tabs{margin-bottom:16px}
@@ -430,7 +480,11 @@ html:not(.js) .versus{--at:50!important}
  .lead{font-size:16px;line-height:26px}
  .b3{width:7%;left:89%;top:1%;bottom:auto}
  .ask{gap:16px;padding-left:18px}
- .shops .btn{align-self:stretch}
+ .slot{font-size:13px}
+ .rail-tag{padding:2px 6px}
+ .slip{padding:12px 16px 22px}
+ .slip li{gap:8px;font-size:14px;line-height:20px}
+ .count button{width:40px}
  .ask .btn{padding-inline:18px}
  .ask p{font-size:16px}
  .tuck{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -449,6 +503,8 @@ html:not(.js) .versus{--at:50!important}
  .final{padding:72px 20px;border-radius:16px}
 }
 @media(max-width:374px){
+ .slot{font-size:12px}
+ .rail-tag{padding:2px 4px}
  .end i{display:none}
  .end .btn,.sweep{padding-inline:12px}
  .ask small{display:none}
@@ -485,6 +541,7 @@ html:not(.js) .versus{--at:50!important}
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*::before,*::after{animation:none!important;transition-property:opacity,visibility!important}
+ .shutter{display:none}
  .js .reveal,.js .grid .reveal:not(.in),.menu a,.js .load:not(.in) .step *{transform:none}
  .step,.step:nth-child(n){--at:0s}
  .motion{display:none}
