@@ -238,10 +238,10 @@
     let seen = false, touching = false, watching = false;
     const release = () => {
       if (story.classList.contains('free') || touching || !(done || seen)) return;
-      const r = story.getBoundingClientRect(), used = Math.min(r.height - stage.offsetHeight, Math.max(0, -r.top)), root = document.documentElement;
+      const r = story.getBoundingClientRect(), used = Math.min(r.height - stage.offsetHeight, Math.max(0, -r.top)), to = scrollY - used, root = document.documentElement;
       root.style.overflowAnchor = 'none';
       story.classList.add('free');
-      if (used) scrollBy({ top: -used, behavior: 'instant' });
+      if (used) scrollTo({ top: to, behavior: 'instant' });   // an exact place: near the end of the page the browser has already moved it up
       setTimeout(() => { root.style.overflowAnchor = ''; }, 100);
     };
     // At rest means the page has stood still for 180ms of drawn frames. A frozen moment doesn't count, or a menu link would be cut short on its way
