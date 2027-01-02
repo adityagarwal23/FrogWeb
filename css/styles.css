@@ -167,7 +167,8 @@ main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .story{text-align:center;scroll-margin-top:-96px}
 .story h2{font-size:clamp(40px,7vw,80px);line-height:1.04;font-weight:700;letter-spacing:-.035em}
 .story h2 span{color:var(--tone)}
-.story h2 small{display:block;margin-top:8px;font-size:20px;line-height:32px;font-weight:600;letter-spacing:0;color:var(--muted)}
+/* The Hindi lines: as big as the longest one can be and still fit on one line of a phone */
+.story h2 small{display:block;margin:8px -8px 0;font-size:clamp(20px,6.3vw,36px);line-height:1.4;font-weight:600;letter-spacing:0;white-space:nowrap;color:var(--ink)}
 .story h2:nth-child(1){--tone:#8f1462}.story h2:nth-child(2){--tone:#0a6b3d}.story h2:nth-child(3){--tone:#0a539c}.story h2:nth-child(4){--tone:var(--red)}
 .story br{display:none}
 .stick{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:24px;padding:96px 16px}
@@ -592,13 +593,14 @@ html:not(.js) .shutter,html:not(.js) .slot>i,html:not(.js) .slip,html:not(.js) .
  .live .stick{gap:12px;padding:88px 16px 4px}
  .live .reel{margin-top:-6px}
  .story.live h2{font-size:min(clamp(40px,7vw,80px),max(32px,9vh))}
+ .story.live h2 small{margin-top:4px;font-size:min(clamp(20px,6.3vw,36px),max(20px,4.6vh))}
 }
 @media(max-height:720px) and (min-width:560px){
  .live br{display:none}
 }
 @media(max-height:500px){
  .live .stick{gap:8px;padding:80px 16px 0}
- .story.live h2 small{margin-top:0;font-size:16px;line-height:24px}
+ .story.live h2 small{margin-top:0;font-size:20px;line-height:26px}
 }
 @media(max-height:720px) and (min-width:861px){
  .hero{padding:88px 0 32px}
