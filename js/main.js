@@ -235,18 +235,30 @@
     // The section holds still for a short scroll, so nobody flies past it. Scrolling on brings up the first product, if it is not there yet.
     // Once the round is over, or someone has gone past, the hold is taken away for good and the page scrolls as usual.
     // That waits until the page is at rest, and puts the scroll back by the same amount, so nothing moves on screen
-    let seen = false, touching = false, still;
+    let seen = false, touching = false, watching = false;
     const release = () => {
-      clearTimeout(still);
-      if (story.classList.contains('free') || !(done || seen)) return;
-      if (touching) return;
+      if (story.classList.contains('free') || touching || !(done || seen)) return;
       const r = story.getBoundingClientRect(), used = Math.min(r.height - stage.offsetHeight, Math.max(0, -r.top)), root = document.documentElement;
       root.style.overflowAnchor = 'none';
       story.classList.add('free');
       if (used) scrollBy({ top: -used, behavior: 'instant' });
       setTimeout(() => { root.style.overflowAnchor = ''; }, 100);
     };
-    const settle = () => { clearTimeout(still); still = setTimeout(release, 180); };
+    // At rest means the page has stood still for 180ms of drawn frames. A frozen moment doesn't count, or a menu link would be cut short on its way
+    const settle = () => {
+      if (watching) return;
+      watching = true;
+      let y = scrollY, then = performance.now(), rested = 0;
+      const look = now => {
+        rested = scrollY === y ? rested + Math.min(now - then, 20) : 0;
+        y = scrollY;
+        then = now;
+        if (rested < 180) { requestAnimationFrame(look); return; }
+        watching = false;
+        release();
+      };
+      requestAnimationFrame(look);
+    };
     addEventListener('touchstart', () => { touching = true; }, { passive: true });
     ['touchend', 'touchcancel'].forEach(type => addEventListener(type, e => { touching = e.touches.length > 0; settle(); }, { passive: true }));
     addEventListener('scroll', () => {
